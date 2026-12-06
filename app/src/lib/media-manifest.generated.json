@@ -396,9 +396,29 @@
       "bytes": 99760,
       "type": "image"
     },
+    "assets/media/cg_c5_qian_bag.ee2c01111925a5e6.webp": {
+      "sha256": "ee2c01111925a5e65894e85e4b1432c798cffcbac3f9d4b2b1322680145df925",
+      "bytes": 170134,
+      "type": "image"
+    },
+    "assets/media/cg_c5_qian_seeds.482b16af94b4f41d.webp": {
+      "sha256": "482b16af94b4f41db78e2355eb9700c83ecc7c0cee2ba9d3fcc2083fa1f917fa",
+      "bytes": 185878,
+      "type": "image"
+    },
     "assets/media/cg_c5_record_confrontation_v2.58dc6bc870396eec.webp": {
       "sha256": "58dc6bc870396eec4259045b893e6beeaf4a060590d3876747d2767f08e8832f",
       "bytes": 131140,
+      "type": "image"
+    },
+    "assets/media/cg_c5_seed_sprout_plain.3362d7c96535c9a2.webp": {
+      "sha256": "3362d7c96535c9a2f923555e4ae7b1038e061b74a6334530b94661a435ac7f1a",
+      "bytes": 102872,
+      "type": "image"
+    },
+    "assets/media/cg_c5_seed_sprout_pot.d1037ba62afe4f95.webp": {
+      "sha256": "d1037ba62afe4f95b82b26e8dbff81e8134237056679556dae9a57152149abc1",
+      "bytes": 91414,
       "type": "image"
     },
     "assets/media/cg_c5_training_notice_v3.d1c7ce206a837036.webp": {
@@ -1746,9 +1766,9 @@
       "bytes": 18462,
       "type": "image"
     },
-    "assets/media/trilogy_pet_scan_room_v2.5523d54bf0e65221.webp": {
-      "sha256": "5523d54bf0e652215f92a74cebc15c0f66830b5650c8f923d3eee257ca67b3e7",
-      "bytes": 85710,
+    "assets/media/trilogy_pet_scan_room_v2.7995ad2b30bf8e1f.webp": {
+      "sha256": "7995ad2b30bf8e1f11ea656d9bd21d1e4fc553f8b58f590510d51a4d9eac012e",
+      "bytes": 109962,
       "type": "image"
     },
     "assets/media/us_breast.6d5c0b7164110c12.webp": {
@@ -2699,7 +2719,11 @@
       "assets/media/bg_pet_uptake_day_v2.bdd0c7f9ea0aac55.webp",
       "assets/media/bg_retirement.bf4d89cfcd97b054.webp",
       "assets/media/cg_c5_father_letter_v2.3339007d3ea5ee82.webp",
+      "assets/media/cg_c5_qian_bag.ee2c01111925a5e6.webp",
+      "assets/media/cg_c5_qian_seeds.482b16af94b4f41d.webp",
       "assets/media/cg_c5_record_confrontation_v2.58dc6bc870396eec.webp",
+      "assets/media/cg_c5_seed_sprout_plain.3362d7c96535c9a2.webp",
+      "assets/media/cg_c5_seed_sprout_pot.d1037ba62afe4f95.webp",
       "assets/media/cg_c5_training_notice_v3.d1c7ce206a837036.webp",
       "assets/media/cg_c5_zhou_handoff_v2.69d20e91baabcb3b.webp",
       "assets/media/ch2_ct_motion_bed_v1.f1eaee8617eb5678.webp",
@@ -2711,7 +2735,9 @@
       "assets/media/ch2_pixel_char_tang.9695c1149b50f501.webp",
       "assets/media/ch2_pixel_char_zhou.d03c9a724f736984.webp",
       "assets/media/ch2_pixel_pat_mystery.e194f860ec43cb60.webp",
+      "assets/media/char_f.aa652822daf1d5e4.webp",
       "assets/media/char_han.16470d2a0c45282b.webp",
+      "assets/media/char_m.7fd8c4d18c105c36.webp",
       "assets/media/char_new_trainee.94fd959ef79053ab.webp",
       "assets/media/char_pet_doctor.72df589fddb56b2c.webp",
       "assets/media/char_pet_nurse.99eb598c4397fbbb.webp",
@@ -2733,7 +2759,7 @@
       "assets/media/pet_lung.b423cec1be5231eb.webp",
       "assets/media/pet_neck.67f47c932e8cab1f.webp",
       "assets/media/stamp.72cf222761ee91c0.webp",
-      "assets/media/trilogy_pet_scan_room_v2.5523d54bf0e65221.webp",
+      "assets/media/trilogy_pet_scan_room_v2.7995ad2b30bf8e1f.webp",
       "audio/badge.mp3",
       "audio/ch2_mobile_call_v1.mp3",
       "audio/ch2_mobile_message_v1.mp3",

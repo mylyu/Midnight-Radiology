@@ -1,0 +1,72 @@
+{
+  "date": "2026-12-07",
+  "source": "内置 image_gen，本章游戏用插画，参考图均来自已有项目。原始 PNG 在仓外 review-20261207/ch5-pet-art。",
+  "encoding": {
+    "format": "WebP",
+    "quality": 78,
+    "alphaQuality": 100,
+    "effort": 6,
+    "sharp": "0.35.3",
+    "size": [
+      1672,
+      941
+    ]
+  },
+  "images": [
+    {
+      "id": "cg_c5_qian_seeds",
+      "refs": ["cg_c5_qian_bag.png"],
+      "prompt": "Use case illustration-story for Midnight Radiology, a pixel-art hospital game. A new 16:9 close-up from the same scene as the reference, two small hand-folded plain brown kraft-paper vegetable seed envelopes as a quiet gift from an older patient, sitting next to the edge of the worn film bag from the reference on the same blue upholstered waiting chair. One packet is squat square, the other slightly taller; old folded flap corners, simple untied string on one. Both closed, plainly homemade and much smaller than the film envelope, which remains softly in background. Long warm afternoon light at upper left. Center the small gift and make both packets take up the central half with clear objects, visible in a phone crop. Same restrained blue and golden fine pixel-art texture as the reference, square-edged, painted video-game illustration, no text, logo, seeds placed decoratively loose, people, hands, UI or watermark.",
+      "sourceSha256": "4f7c0cbc5ae7362c93294df7432192115a33727cda3b2c1b8135a0d2e8754774",
+      "path": "media/cg_c5_qian_seeds.482b16af94b4f41d.webp",
+      "sha256": "482b16af94b4f41db78e2355eb9700c83ecc7c0cee2ba9d3fcc2083fa1f917fa",
+      "bytes": 185878
+    },
+    {
+      "id": "cg_c5_qian_bag",
+      "refs": [
+        "cg_c5_zhou_handoff_v2.69d20e91baabcb3b.webp"
+      ],
+      "prompt": "Illustration-story for Midnight Radiology. Use reference only for fine illustrated pixel art and muted hospital palette. Draw an intimate widescreen 16:9 object close-up in a city hospital waiting area during late afternoon. A scuffed kraft film envelope and an old soft brown reusable film bag with paper handles rest together on the lap side of a small blue waiting-room seat. Several prescription slips and referral printouts peek from the top with a flat dark x-ray film sleeve behind them and a single folded newer sheet separate, visible. Warm lateral sun catches the frayed edge. Viewer looking slightly down. Frame main object in center, all readable on a narrow mobile screen. No characters, hands, names, readable text, numbers, labels, floating icon, watermark or interface. Preserve actual crunchy square pixels, ordinary realistic props, no invented technology.",
+      "sourceSha256": "b57b43c43bcbd9fe3f55ea5841468af8a7095c1a2bf497eb6268550e9950f610",
+      "path": "media/cg_c5_qian_bag.ee2c01111925a5e6.webp",
+      "sha256": "ee2c01111925a5e65894e85e4b1432c798cffcbac3f9d4b2b1322680145df925",
+      "bytes": 170134
+    },
+    {
+      "id": "cg_c5_seed_sprout_plain",
+      "refs": [
+        "bg_ctcontrol_ready.10ebe6364699f572.webp"
+      ],
+      "prompt": "A 16:9 close-up cinematic background for Midnight Radiology, a Chinese county hospital pixel-art narrative video game. Match the attached existing county control room's hand-made fine pixel clusters, blue shadows and amber practical lamps. Composition is a quiet intimate side close-up of the left window sill in that same control room, at dawn a few weeks into winter. A tiny healthy pale green vegetable seedling with two distinct small cotyledons emerging visibly from dark potting soil, with just one even smaller shoot beside it. Camera at sill height, a little blue dawn and distant out-of-focus county rooftops through the window, warm yellow spill from room lamp. Focal plant and planter centered both horizontally and vertically on the canvas, with breathing room around it, big enough to read on a phone. Nostalgic but restrained. Crisp game-pixel texture, no smooth photography, no painterly blur, no character, no hands, no screen UI, no lettering or watermark. The planter is an old shallow pale blue reusable food tub with a scuffed rim, on a folded scrap of white used paper. Rectangular recycled food container, not a commercial flowerpot.",
+      "sourceSha256": "45dba8e422e37a5b3eb728fad50cc194173f008b52ca014930c8c80fa645aeca",
+      "path": "media/cg_c5_seed_sprout_plain.3362d7c96535c9a2.webp",
+      "sha256": "3362d7c96535c9a2f923555e4ae7b1038e061b74a6334530b94661a435ac7f1a",
+      "bytes": 102872
+    },
+    {
+      "id": "cg_c5_seed_sprout_pot",
+      "refs": [
+        "bg_ctcontrol_ready.10ebe6364699f572.webp",
+        "item_c5_seedpot_v2.e7d528773b70325b.webp"
+      ],
+      "prompt": "A 16:9 close-up cinematic background for Midnight Radiology, a Chinese county hospital pixel-art narrative video game. Match the attached existing county control room's hand-made fine pixel clusters, blue shadows and amber practical lamps. Composition is a quiet intimate side close-up of the left window sill in that same control room, at dawn a few weeks into winter. A tiny healthy pale green vegetable seedling with two distinct small cotyledons emerging visibly from dark potting soil, with just one even smaller shoot beside it. Camera at sill height, a little blue dawn and distant out-of-focus county rooftops through the window, warm yellow spill from room lamp. Focal plant and planter centered both horizontally and vertically on the canvas, with breathing room around it, big enough to read on a phone. Nostalgic but restrained. Crisp game-pixel texture, no smooth photography, no painterly blur, no character, no hands, no screen UI, no lettering or watermark. The planter is the exact small round reddish terracotta flowerpot with matching shallow round saucer in reference 2. Match its sturdy round rim, color and simple shape.",
+      "sourceSha256": "186ad77ecf0c7c45d40083f61f3142ea56be30d2fc40a1ba03dc8fbdbfeeaf8c",
+      "path": "media/cg_c5_seed_sprout_pot.d1037ba62afe4f95.webp",
+      "sha256": "d1037ba62afe4f95b82b26e8dbff81e8134237056679556dae9a57152149abc1",
+      "bytes": 91414
+    },
+    {
+      "id": "trilogy_pet_scan_room_v2",
+      "refs": [
+        "trilogy_pet_scan_room_v2.5523d54bf0e65221.webp",
+        "bg_pet_control_day_v2.6785d105847f6a06.webp"
+      ],
+      "prompt": "Use case: precise-object-edit for a widescreen 16:9 fine pixel-art hospital game scan animation. EDIT Image 1, which is the original scan room used behind the MOVING patient tabletop layer. Image 2 is the approved control-room viewpoint of exactly the same city-hospital PET/CT, design and daylight color reference only. Do not reproduce the window or foreground of Image 2. Redraw the existing scanner exterior with Image 2's clean matte white front panel, teal lower and rear side panels, blue small horizontal screen above bore, and matched amber side button pairs. Daylight soft warm ceiling light, original game pixels and existing equipment. CRITICAL animation invariant: keep EXACT framing and underlying geometry of Image 1, preserve distinct fixed rails and base and EMPTY patient position; do not paint a tabletop, patient or blanket. Same oblique angle, same size machine, same positions of the elliptical bore center and edges and visible rail ends. Sliding table is separate and enters along the diagonal rail; do not shift or widen the scanner opening. Convert dull old blue room to the neutral cream and subtle teal color accents of Image 2; preserve furniture positions. No characters, text, numbers, labels, logos or other additions.",
+      "sourceSha256": "79e022f77437b7a11c35c8a6993ff40e358dc085a7dc1d9d6107136e9bd3696d",
+      "path": "media/trilogy_pet_scan_room_v2.7995ad2b30bf8e1f.webp",
+      "sha256": "7995ad2b30bf8e1f11ea656d9bd21d1e4fc553f8b58f590510d51a4d9eac012e",
+      "bytes": 109962
+    }
+  ]
+}

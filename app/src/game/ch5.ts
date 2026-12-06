@@ -14,7 +14,7 @@ const portraits: Record<string, string> = {
 const steps: Record<string, TrilogyStep> = {}
 type Line = [speaker: string, text: string, patch?: Partial<TrilogyStep>]
 function scene(speaker: string, text: string, patch: Partial<TrilogyStep> = {}): TrilogyStep {
-  return { speaker, text, sprite: portraits[speaker] ?? '', sprite2: '', image: '', ...patch }
+  return { speaker, text, sprite: speaker === 'me' ? 'me' : portraits[speaker] ?? '', sprite2: '', image: '', ...patch }
 }
 function chain(prefix: string, lines: Line[], next: string, common: Partial<TrilogyStep> = {}) {
   let background = common.bg
@@ -27,24 +27,30 @@ function ask(id: string, text: string, choices: Choice[], patch: Partial<Trilogy
   steps[id] = scene('sys', text, { ...patch, choices })
 }
 function detour(text: string, next: string, flag: string): Choice {
-  return { text: `${text}（⚡-1）`, next, cond: { notFlag: flag, ap: 1 }, effect: { ap: -1 }, disabledReason: '行动力不足；可在小卖部喝咖啡，或继续值班。' }
+  const icon = text.startsWith('休息室') ? '☕' : text.startsWith('走廊') || text.startsWith('宿舍') ? '🚪' : '📁'
+  return { icon, text, next, cond: { notFlag: flag, ap: 1 }, effect: { ap: -1 }, disabledReason: '行动力不足；可在小卖部喝咖啡，或继续值班。' }
 }
 function finish(id: string, text: string, flag: string) {
   steps[id] = scene('sys', text, { bg: 'bg_pet_dorm', effect: { gold: 150, flag }, end: true })
 }
 
-// 名额、排班与交通已经落实；出发前仍不打卡，不产生额外工资。
+// 第四章只留下进修愿望。报名、出发和送行都在第一班打卡前。
+chain('c5_apply', [
+  ['sys', '2028年10月，县院。你送走一位去市院做PET/CT复查的患者。他问了两遍该去哪栋楼，你翻了半天才找到电话。回办公室，你把核医学中心的号码写在值班本最后一页。', { sprite: portraits.director }],
+  ['me', '主任，市院核医学中心有个两周的跟班名额，我想报名。县里送过去的检查，我也想亲眼看看是怎么接上的。'],
+  ['director', '行，名你自己报。替班先跟小吴商量好。回来给我们讲讲那边怎么接人，食堂留五分钟就够了。'],
+], 'c5_training_depart_0', { bg: 'bg_office_day' })
 chain('c5_training_depart', [
-  ['sys', '2028年11月2日下午。明天到澜江市三甲医院核医学中心报到，通知上写着两周、五次跟班，带教联系人和宿舍地址也已确认。你把车票放进透明袋，拉好行李箱的拉链。', { image: 'cg_c5_training_notice_v3', imageLabel: '核医学进修出发｜通知、车票与行李', closeup: true }],
-  ['me', '我自己报的名，这回可别在报到楼下迷路。地址存好了，宿舍怎么走也问过了。'],
-  ['sys', '小吴接下这两周的县院排班，在电话里又确认了一遍。通知和本子放进随身包，你去科室参加今晚的送行饭：明天自己出发，老周今晚正式交接。'],
+  ['sys', '11月2日下午，进修通知到了。明天去澜江市三甲医院核医学中心，两周、五次跟班。你把通知和车票塞进随身包。', { image: 'cg_c5_training_notice_v3', imageLabel: '核医学进修出发｜通知、车票与行李', closeup: true }],
+  ['me', '地址存了，宿舍也问了。进医院可别再绕一圈。'],
+  ['sys', '小吴发来排好的替班表，末尾添了一句：“老周的饺子快上桌了。”你放下行李，先去了科室。'],
 ], 'c5_pro_0', { bg: 'bg_office_day' })
 
 // 出发前：老周完成交接；第一班不会把退休聚餐错算成第二次班后结算。
 chain('c5_pro', [
   ['sys', '2028年11月2日晚。明天你要去市院进修，今晚科室先给老周送行。最后一盘饺子端过来，大家又给他腾出一块地方。', { bg: 'bg_retirement' }],
-  ['tang', '哎，饭来了。周老师，您是正式离岗，还是明天又回来拿充电器？', { voice: 'vox_trilogy_tang_v2' }],
-  ['zhou', '来了？茶还热着。充电器拿了，醋还没给我。', { voice: 'vox_trilogy_zhou_v2' }],
+  ['tang', '哎，饭来了。周老师，您是正式离岗，还是明天又回来拿充电器？', { voice: 'vox_trilogy_tang_v2', sprite2: portraits.zhou }],
+  ['zhou', '来了？茶还热着。充电器拿了，醋还没给我。', { voice: 'vox_trilogy_zhou_v2', sprite2: portraits.tang }],
   ['fan', '大学那边有您讲课的照片，记得发。别只拍一排空椅子。'],
   ['zhou', '校外带教，偶尔去。没让我天天站讲台。'],
   ['director', '先把交接讲清楚。明天早班已经排好，您签完单子，今晚就别再看手机了。', { voice: 'vox_trilogy_director_v2' }],
@@ -60,9 +66,9 @@ ask('c5_pro_q', '纸条的最后一行写着：“早餐别总吃泡面。”你
   { text: '「以后带学生，不许只让人自己想。」', next: 'c5_pro_student' },
 ], { bg: 'bg_office', sprite: portraits.zhou, image: 'item_zhou_note' })
 steps.c5_pro_food = scene('zhou', '你先拍菜单。别只拍食堂门口。', { bg: 'bg_office', next: 'c5_pro_note_0' })
-steps.c5_pro_student = scene('zhou', '我还能让他们自己搬椅子。', { bg: 'bg_office', next: 'c5_pro_note_0' })
+steps.c5_pro_student = scene('zhou', '椅子还是得自己搬。你到了市院也记得拍菜单，别只拍食堂门口。', { bg: 'bg_office', next: 'c5_pro_note_0' })
 chain('c5_pro_note', [
-  ['sys', '纸上是设备交接联系人和保养要点。你收到老周的交接便笺。', { bg: 'bg_office', image: 'item_zhou_note', effect: { item: 'c5_zhou_note', flag: 'c5_zhou_departed', badge: 'c5_handover' } }],
+  ['sys', '老周把便笺往你手里一塞。上半张记着保养和报修电话，最后那行专管你吃什么。', { bg: 'bg_office', image: 'item_zhou_note', imageLabel: '老周的交接便笺', imageKind: 'object', effect: { item: 'c5_zhou_note', flag: 'c5_zhou_departed', badge: 'c5_handover' } }],
   ['zhou', '明天谁接早班？'],
   ['me', '我出发。小吴接，他已经确认过了。'],
   ['sys', '老周点点头，把自己那只旧保温杯放进袋里。你关上柜门，陪他走到科室门口。'],
@@ -74,7 +80,7 @@ chain('c5_pro_receiving', [
   ['sys', '你核对临时身份与申请号，把检查接进同一条记录。小唐拨通救助联系人的分机，值班医师过来接手评估。'],
   ['tang', '报告出来由今晚的医师解释。后补材料的联系人也写好了，明天换班照着这个找。', { sprite2: portraits.elder }],
   ['elder', '那我先坐这儿。这个号别替我弄丢，我自己总记不住。'],
-  ['sys', '你把编号写在他能看清的地方，扶他坐下。老周在门边站着，手里握着旧杯子；那张申请已经到了你们手中。', { image: 'cg_c5_zhou_handoff_v2', closeup: true }],
+  ['sys', '你把编号写大些，扶他坐下。老周在门边站了一会儿，手里攥着旧杯子。看你把申请接稳了，他才把门推开。', { image: 'cg_c5_zhou_handoff_v2', closeup: true, cameraMotion: 'settle' }],
   ['zhou', '我走了啊。醋的事，下回再找你们。'],
   ['sys', '老周把旧杯子往袋底放稳，推门出去。小唐继续跟电话那头确认接人的时间，你把当班联络表递给值班医师。'],
 ], 'c5_arrival_0', { bg: 'bg_corridor' })
@@ -89,15 +95,15 @@ chain('c5_arrival', [
 
 // 第1班：新地方、示踪剂订单、设备原理。资料间两件独立事项可免费返回。
 chain('c5_s1', [
-  ['sys', '11月3日，18:10。带教医师顾老师把五次跟班安排翻给你看：下午门诊、晚间交接，还有结业前的复盘。'],
-  ['gu', '到了？我是顾老师。今晚先跟我认控制台，明后天再看病人。', { voice: 'vox_c5_gu_v2' }],
-  ['ning', '我叫宁宁。你要找杯子去休息室，找药别去休息室。我们真有新人走错。', { voice: 'vox_c5_ning_v2' }],
-  ['me', '我先问个不丢人的：今晚先从哪儿干起？'],
-  ['gu', '先收今天的检查，核质控，再排明天的药。那边电话要是响了，转诊的问题叫我来接。'],
-  ['sys', '你把本子放在键盘旁。桌上两张送药单，一张写计划时间，一张写实际校准时间；宁宁端来两只杯子，顺手把纸往远处推了推。'],
+  ['sys', '11月3日，18:10。核医学中心的护士站只剩两个人。靠门的护士替你摁住快被吹掉的排班表，戴眼镜的医生朝你招手。', { sprite: portraits.gu, sprite2: portraits.ning }],
+  ['gu', '到了？我是顾老师。路上跟着“核磁”的牌子走过没？', { voice: 'vox_c5_gu_v2', sprite2: portraits.ning }],
+  ['ning', '我叫宁宁。我看见他绕回来了，没好意思喊。', { voice: 'vox_c5_ning_v2', sprite2: portraits.gu }],
+  ['me', '绕了一圈，食堂倒是找着了。'],
+  ['gu', '这就够了。先跟我收今天的片，明天的药单一会儿再对。'],
+  ['sys', '宁宁刚把两个杯子放下，药房来电话说送达时间变了。她把明早的名单摊开，给你让出半张桌子。', { sprite: portraits.ning }],
 ], 'c5_s1_hub', { bg: 'bg_pet_center' })
 ask('c5_s1_hub', '第一批检查已交接。顾老师去核报告，你有一小段空档。', [
-  { text: '资料间：看看两份独立交接资料（⚡-1）', next: 'c5_s1_archive', cond: { notFlag: 'c5_archive_entered', ap: 1 }, effect: { ap: -1, flag: 'c5_archive_entered' }, disabledReason: '行动力不足；可以喝咖啡再来。' },
+  { icon: '📁', text: '资料间：看看交接资料', next: 'c5_s1_archive', cond: { notFlag: 'c5_archive_entered', ap: 1 }, effect: { ap: -1, flag: 'c5_archive_entered' }, disabledReason: '行动力不足；可以喝咖啡再来。' },
   { text: '返回资料间，接着看尚未看完的资料', next: 'c5_s1_archive', cond: { flag: 'c5_archive_entered', notFlag: 'c5_schedule_seen', notFlag2: 'c5_safety_seen' } },
   { text: '资料间：还有一份安全说明', next: 'c5_s1_archive', cond: { flag: 'c5_schedule_seen', notFlag: 'c5_safety_seen' } },
   { text: '资料间：还有一份配送时间表', next: 'c5_s1_archive', cond: { flag: 'c5_safety_seen', notFlag: 'c5_schedule_seen' } },
@@ -123,12 +129,12 @@ chain('c5_s1_hall', [
   ['sys', '她指了指地上的维修标记：“明天换。”你拿好线回中心，在宿舍群里说了声不用担心。', { effect: { flag: 'c5_s1_hall_done' } }],
 ], 'c5_s1_hub', { bg: 'bg_pet_dorm' })
 chain('c5_s1_order', [
-  ['ning', '明早那位患者改乘后一班高铁，到院要晚了。药房的配送计划已经排好，这张时间表怎么改？'],
-  ['me', '东西还没用，放着应该也会变少。'],
-  ['gu', '氟-18一直在衰变，半衰期约110分钟。看一下这个订单教学副本。', { card: 'c5_half_life' }],
+  ['ning', '药房说明早的车会晚到，几位患者也得重新排。原来这一栏，还能照抄吗？'],
+  ['me', '等一下。瓶子还封着，为什么晚一点就得重新算？'],
+  ['gu', '瓶盖能拦住药，拦不住氟-18衰变。来，你把时间往后拖一点。', { card: 'c5_half_life' }],
 ], 'c5_s1_decay', { bg: 'bg_pet_control' })
-steps.c5_s1_decay = scene('gu', '把时间往后移动。盯住同一份药的剩余活度，别换成另一份。', { bg: 'bg_pet_control', tool: { kind: 'pet', task: 'decay', title: '这一份药，还剩多少？', prompt: '在同一校准起点上比较现在、110分钟后与220分钟后。', help: '一个半衰期剩约一半，两个剩约四分之一。实际用药由中心核对。', next: 'c5_s1_decay_done' } })
-steps.c5_s1_decay_done = scene('ning', '到院晚了，原计划就得再核。我先联系患者和药房，问清新的时间。', { bg: 'bg_pet_control', effect: { skill: 1, badge: 'c5_clock', flag: 'c5_decay_done' }, next: 'c5_s1_order_q' })
+steps.c5_s1_decay = scene('gu', '先看同一瓶，到了110分钟还剩多少。', { bg: 'bg_pet_control', tool: { kind: 'pet', task: 'decay', title: '这一份药，还剩多少？', prompt: '把时间拖到110分钟，再拖到220分钟。', help: '氟-18每过约110分钟，活度减半。220分钟后约剩四分之一。', next: 'c5_s1_decay_done' } })
+steps.c5_s1_decay_done = scene('ning', '少的还真不少。我去问药房新的校准时间，患者那边我也打个电话。', { bg: 'bg_pet_control', effect: { skill: 1, badge: 'c5_clock', flag: 'c5_decay_done' }, next: 'c5_s1_order_q' })
 ask('c5_s1_order_q', '宁宁把新的到院时间填好，看着教学页：“这份药少了一半，机器的读数也会刚好少一半吗？”', [
   { text: '先把同一份药的起点与等待时间圈出来，再看计数', next: 'c5_s1_order_safe' },
   { text: '请顾老师说说“活度”和“机器数到多少”差在哪儿', next: 'c5_s1_order_help' },
@@ -137,41 +143,41 @@ steps.c5_s1_order_safe = scene('gu', '起点先对上。活度是单位时间内
 steps.c5_s1_order_help = scene('gu', '活度是源的衰变速率，计数是机器接收到的事件。两者有关，探测效率、衰减和测量时间也得算在里面。', { bg: 'bg_pet_control', next: 'c5_s1_physics_0' })
 chain('c5_s1_physics', [
   ['sys', '次日安排交好。顾老师打开一个发射源小模型，屏幕里的光子从目标内部向外走，和你熟悉的CT示意正好相反。', { card: 'c5_emission' }],
-  ['me', 'CT从外面发射线看它剩多少。这里的源已经在身体里面了？'],
-  ['gu', '对。核素标记在药物上，我们接收体内发出的光子，估计药物去了哪里。药物参与什么过程，也决定我们看什么。'],
+  ['me', 'CT的射线从外面来。这里是身体里面发出来的？'],
+  ['gu', '对。这台机子等着体内的信号出来。药物去哪儿，图上才会在哪儿显出来。'],
   ['me', '所以半衰期是核素的事，摄取到哪里还跟药物有关。'],
-  ['gu', '嗯。F-18常由回旋加速器生产，隔壁单光子室用的核素还有发生器这条来路。不是把每间房都添一根CT球管。', { card: 'c5_sources' }],
+  ['gu', '说对了。隔壁单光子室用的又是另一种，改天带你去看。', { card: 'c5_sources' }],
   ['sys', '宁宁把晚餐从微波炉里拿出来。你们把次日名单再念了一遍，姓名、时间、联系人都对上了。'],
 ], 'c5_s1_end', { bg: 'bg_pet_control' })
 finish('c5_s1_end', '首班交接完成。你收到值班补贴150金币，回宿舍把空饭盒洗了。', 'c5_shift1_done')
 
 // 第2班：一个老病人、一件技术问题；外渗来自已发生的质控记录，不新堆患者。
 chain('c5_s2', [
-  ['sys', '11月5日，15:10。下午门诊的窗帘拉开半扇，护士站借来一张小凳子，正好接住一袋从县里带来的旧片。'],
+  ['sys', '11月5日下午。候诊区有个大叔拿膝盖顶着袋底，腾出手找今天的单子。宁宁给他挪来一把椅子。', { sprite: portraits.qian, caseId: 'c5_qian' }],
   ['qian', '我姓钱。袋子这么厚，里面可不全是片子，有一半是挂号单。', { voice: 'vox_c5_qian_v2' }],
   ['ning', '顾老师正在核资料，您先坐，今天的检查安排已经确认。'],
-  ['sys', '老钱是肺癌术后复查患者。2025年的DR记录写着“与旧片相仿”；这次随访CT出现了需要进一步评估的新变化。'],
-  ['qian', '以前稳定，我挺高兴。这次还没做，我就先把最坏的想了一遍。'],
+  ['sys', '片袋最上面是今年的随访CT。老钱几年前做过肺部手术，这次CT上有一处新变化。', { image: 'cg_c5_qian_bag', closeup: true }],
+  ['qian', '前几回都说挺稳的。这回来之前，我把地里的菜都浇了。'],
 ], 'c5_s2_qian_q', { bg: 'bg_pet_center_day_v2' })
 ask('c5_s2_qian_q', '他把装挂号单的那半边纸袋往你手边推了推。', [
-  { text: '帮他按日期整理，留出本次资料', next: 'c5_s2_sort', effect: { flag: 'c5_qian_sorted' } },
-  { text: '先问他最担心哪一件，再一起核对旧资料', next: 'c5_s2_worry' },
+  { icon: '📂', text: '把新旧片按日期分开', next: 'c5_s2_sort', effect: { flag: 'c5_qian_sorted' } },
+  { icon: '💬', text: '「您有事惦记着？我听着呢。」', next: 'c5_s2_worry' },
 ], { bg: 'bg_pet_center_day_v2', sprite: portraits.qian })
 steps.c5_s2_sort = scene('qian', '这个“2025”跟“2028”，我老看成一样。别把旧的丢了，我得拿回去。', { bg: 'bg_pet_center_day_v2', next: 'c5_s2_pre_0' })
 steps.c5_s2_worry = scene('qian', '担心他们叫我又住院。地里的菜都浇好了，就是没跟老伴说。', { bg: 'bg_pet_center_day_v2', next: 'c5_s2_pre_0' })
 chain('c5_s2_pre', [
-  ['gu', '先看看这个新变化究竟是什么。PET看摄取，CT帮我们找位置；查之前，谁也别先替结果写“复发”。'],
-  ['sys', '完成准备核对和注射后，宁宁领老钱去安静的摄取区。窗外还有阳光，椅背上搭着他的外套，你留在控制台。', { bg: 'bg_pet_uptake_day_v2' }],
+  ['gu', '前片找到了。今天我想看两样：CT上变了什么，那一处的**示踪剂摄取**又是什么样。', { sprite2: portraits.qian }],
+  ['sys', '做完准备、注射示踪剂后，宁宁领老钱去摄取区休息。他刚坐好，就拍了拍旁边那把椅子。', { bg: 'bg_pet_uptake_day_v2', sprite: portraits.qian }],
   ['qian', '那我不聊天了？我嘴闲不下来。'],
   ['ning', '现在先安静休息。等出来，您再给我讲菜怎么浇。'],
-  ['sys', '患者休息期间，控制台接到次日检查的电话；顾老师去回复，你有一段不打扰患者的空档。', { bg: 'bg_pet_control_day_v2' }],
+  ['sys', '宁宁替他掩上门。你回到控制台，离叫老钱进机房还有些时间。', { bg: 'bg_pet_control_day_v2' }],
 ], 'c5_s2_hub', { bg: 'bg_pet_center_day_v2' })
-ask('c5_s2_hub', '检查准备按计划进行。你可以完成一件短交接，或留下看片。', [
+ask('c5_s2_hub', '老钱在摄取区歇着。你从椅背上拿下外套，顾老师还在控制台。', [
   detour('控制台旁：核对宁宁的外渗质控记录', 'c5_s2_leak_0', 'c5_leak_seen'),
   detour('休息室：顾老师的“消失的晚饭”', 'c5_s2_food_0', 'c5_s2_food_done'),
   detour('资料角：翻旧片对照的日期索引', 'c5_s2_index_0', 'c5_s2_index_done'),
   { text: '用市院明信片，给老周写两句', next: 'c5_s2_postcard_0', cond: { item: 'c5_postcard', notFlag: 'c5_postcard_used' }, effect: { loseItem: 'c5_postcard', flag: 'c5_postcard_used' } },
-  { text: '回控制台，看看探测器怎样配对，再准备采集', next: 'c5_s2_pair_intro_0' },
+  { icon: '▶️', text: '回控制台看探测环', next: 'c5_s2_pair_intro_0' },
 ], { bg: 'bg_pet_control_day_v2' })
 chain('c5_s2_leak', [
   ['ning', '这是前天一次注射外渗的记录，已经处理并报告了。我在补齐注射前后时间。'],
@@ -180,13 +186,13 @@ chain('c5_s2_leak', [
   ['sys', '宁宁找到注射后的实际时间，你把补充说明夹在原页后面。两个时间都能看见，原数据也留着。', { effect: { flag: 'c5_leak_seen', badge: 'c5_true_record' } }],
 ], 'c5_s2_hub', { bg: 'bg_pet_control_day_v2' })
 chain('c5_s2_pair_intro', [
-  ['sys', '老钱还在安静休息。顾老师打开同一发射源模型，环上两处接连亮起，却没有直接出现一个坐标点。'],
-  ['me', '两个探测器都亮了，怎么还只连出一条线？'],
-  ['gu', 'β+衰变产生正电子，它与电子湮灭后常有一对约511keV的光子。探测器接到两端，只能先知道事件在这条响应线上。', { card: 'c5_annihilation' }],
-  ['ning', '两盏灯凑一块儿，也可能各亮各的。你看看机器怎么配。'],
+  ['sys', '顾老师在控制台打开一段演示。环上两盏灯差不多同时亮，他拿笔在它们之间比划了一下。', { sprite: portraits.gu }],
+  ['me', '我以为两头一亮，机器就知道是哪一点了。'],
+  ['gu', '先连起来看看。正电子遇到电子湮灭，通常飞出两个约 **511 keV** 的光子。机器这回只知道哪两头接到了。', { card: 'c5_annihilation' }],
+  ['ning', '两盏灯也可能各亮各的。顾老师等着看你会不会把它们认成一对。'],
 ], 'c5_s2_coincidence', { bg: 'bg_pet_control_day_v2' })
-steps.c5_s2_coincidence = scene('gu', '先比较真、散射和随机这三组事件，再改时间窗。跟着光子到两端，看看连出的线又经过哪里。', { bg: 'bg_pet_control_day_v2', tool: { kind: 'pet', task: 'coincidence', title: '这两端，真是同一对吗？', prompt: '切换三类事件示例，追踪飞行路径与响应线；再调2–12ns的示意时间窗，看配对怎样被接受或拒绝。', help: '同次湮灭且未散射可给出真符合；散射改变飞行方向，不同湮灭的光子也可能凑成随机符合。这里的时间窗用于比较模型事件，不是临床设备的设置指令。', next: 'c5_s2_pair_done' } })
-steps.c5_s2_pair_done = scene('me', '现在看得出，线不一定穿过原来的小源。多收一对，也可能多收一条错的线。', { bg: 'bg_pet_control_day_v2', card: 'c5_coincidence', effect: { skill: 1, badge: 'c5_pair_line', flag: 'c5_pair_seen' }, next: 'c5_s2_acquire' })
+steps.c5_s2_coincidence = scene('gu', '试试环上这两个探测器。', { bg: 'bg_pet_control_day_v2', tool: { kind: 'pet', task: 'coincidence', title: '这两盏灯，算一对吗？', prompt: '点亮两端，再换一种事件，看画出来的线。', help: '同次湮灭、两颗光子都没转向时，这条线才对得上。把时间窗收窄，有些隔太久的信号就配不上了。', next: 'c5_s2_pair_done' } })
+steps.c5_s2_pair_done = scene('ning', '知道这条线怎么来的了？我去叫老钱。刚才出门时，他还问我要不要先把鞋带松开。', { bg: 'bg_pet_control_day_v2', card: 'c5_coincidence', effect: { skill: 1, badge: 'c5_pair_line', flag: 'c5_pair_seen' }, next: 'c5_s2_acquire' })
 chain('c5_s2_food', [
   ['gu', '我的饭盒在哪儿？刚才明明写了“顾”。', { giftTo: 'gu' }],
   ['ning', '您写的是“咕”。大家以为是保温盒发出的声音，放洗碗池了。'],
@@ -199,25 +205,25 @@ chain('c5_s2_index', [
 ], 'c5_s2_hub', { bg: 'bg_pet_control_day_v2' })
 steps.c5_s2_acquire = scene('sys', '老钱按呼叫走进检查室，在检查床上躺好。宁宁从窗口确认他的位置，采集床缓缓进入探测器环。', { bg: 'bg_pet_control_day_v2', scan: { kind: 'pet', label: '老钱｜本次PET/CT采集', durationMs: 3000, sound: 'trilogy_pet_scan_v2' }, next: 'c5_s2_scan_0' })
 chain('c5_s2_scan', [
-  ['sys', '采集结束，老钱坐起来先找自己的鞋。宁宁送他去候诊区，你先看CT、再打开同次PET与融合视图。'],
-  ['me', '这里的亮点，叠起来像挨着肺底。只是看一张融合图，我不敢认位置。'],
-  ['gu', '先比一比两个坐标。呼吸状态不一样，胸腹交界处容易错位。'],
+  ['sys', '采集结束，老钱坐起来先找自己的鞋。宁宁送他回候诊区，顾老师把鼠标让给你。', { sprite: portraits.gu }],
+  ['me', '单看PET有个亮点，光从这张图我认不出它靠着哪一边。', { image: 'pet_fusion', imageLabel: '老钱｜本次 PET' }],
+  ['gu', '对着那张**CT的轮廓**看。两段采集时呼吸不一样，胸腹交界很容易差那么一点。', { image: 'pet_fusion_ct', imageLabel: '老钱｜同次 CT' }],
 ], 'c5_s2_fusion', { bg: 'bg_pet_control_day_v2' })
-steps.c5_s2_fusion = scene('gu', '用同一处轮廓比。你挪一下叠层，看亮点会被算到哪里。', { bg: 'bg_pet_control_day_v2', tool: { kind: 'pet', task: 'fusion', title: '亮点落在哪一层？', prompt: '比较PET与CT的同一处轮廓，观察错位怎样改变亮点的归属。', image: 'pet_fusion', reference: 'pet_fusion_ct', help: '结合多平面与原图确认定位；融合显示不是重新扫描，也不能凭颜色定癌。', next: 'c5_s2_fusion_done' } })
-steps.c5_s2_fusion_done = scene('gu', '看出来了，胸腹交界差了一点。挪动只是帮你看偏差，真实呼吸造成的问题还要回原图复核。', { bg: 'bg_pet_control_day_v2', card: 'c5_fusion', effect: { skill: 1, badge: 'c5_same_place', flag: 'c5_fusion_done' }, next: 'c5_s2_image_q' })
+steps.c5_s2_fusion = scene('gu', '盯着胸腹交界，把叠层挪一点。', { bg: 'bg_pet_control_day_v2', tool: { kind: 'pet', task: 'fusion', title: '亮点挨着哪儿？', prompt: '切回CT认轮廓，再拖动融合层，看同一个亮点落到了哪边。', image: 'pet_fusion', reference: 'pet_fusion_ct', images: { 融合: 'pet_lung' }, help: '拿CT的轮廓当参照。叠层一错位，同一处摄取就可能被看成落在另一边。', next: 'c5_s2_fusion_done' } })
+steps.c5_s2_fusion_done = scene('gu', '挪这么点，亮的地方就像换了个家。临床上我会翻回原图，看它在其他切面落在哪儿。', { bg: 'bg_pet_control_day_v2', image: 'pet_lung', card: 'c5_fusion', effect: { skill: 1, badge: 'c5_same_place', flag: 'c5_fusion_done' }, next: 'c5_s2_image_q' })
 ask('c5_s2_image_q', '顾老师打开老钱的本次图像。新变化处有摄取，画面没有给出一个现成答案。', [
-  { text: '先结合CT形态、前片、病史，请顾老师评估', next: 'c5_s2_context' },
-  { text: '问顾老师：“发亮一定是癌吗？”', next: 'c5_s2_bright' },
+  { icon: '🗂️', text: '翻出前片，一起看哪儿变了', next: 'c5_s2_context' },
+  { icon: '💬', text: '「顾老师，哪些地方平时也会亮？」', next: 'c5_s2_bright' },
 ], { bg: 'bg_pet_control_day_v2', image: 'pet_lung', imageLabel: '老钱｜本次PET/CT同次对照', sprite: portraits.gu })
-steps.c5_s2_context = scene('gu', '你把术后那次打开，我们一起比。先看清这回新在哪里，再谈它可能是什么。', { bg: 'bg_pet_control_day_v2', next: 'c5_s2_result_0' })
-steps.c5_s2_bright = scene('gu', '不是。炎症、生理活动也会有摄取；有些病灶摄取又并不高。', { bg: 'bg_pet_control_day_v2', next: 'c5_s2_result_0' })
+steps.c5_s2_context = scene('gu', '好，把日期并排放。这回多出来的地方要再查，老地方那两处我也认得出来。', { bg: 'bg_pet_control_day_v2', image: 'pet_lung', next: 'c5_s2_result_0' })
+steps.c5_s2_bright = scene('gu', '你看心脏这片也有摄取。炎症有时也亮。老钱这块还得和以前的CT一起看。', { bg: 'bg_pet_control_day_v2', image: 'pet_lung', next: 'c5_s2_result_0' })
 chain('c5_s2_result', [
-  ['gu', '老钱，这次有需要继续查的地方，还不能直接说是什么。我把建议写进报告，跟转诊医师联系，下一步由他和您约。', { sprite2: portraits.qian, card: 'c5_uptake' }],
-  ['qian', '那我回去该找谁？别让我拿着这袋子再猜了。'],
-  ['ning', '已约转诊医师回复。时间、电话、需要带的东西写在这张单上。'],
-  ['qian', '好。这个我看得懂。菜我还能浇，检查我也接着做。'],
-  ['sys', '你和老钱把单上的时间、电话读了一遍。他把这张放到纸袋最前面，走前往你手里塞了两包自家留的菜种。', { image: 'item_qian_seeds', effect: { heart: 1, item: 'c5_qian_seeds', flag: 'c5_qian_gift', badge: 'c5_followup' } }],
-  ['qian', '不是稀罕东西。窗台上能种，别拿热水泡。'],
+  ['gu', '老钱，我比过前片了。这一处还有必要看下去。我给县里的医生回个电话，后面他跟您约。', { sprite2: portraits.qian, card: 'c5_uptake' }],
+  ['qian', '那就给我一个人找。上次我在三栋楼里绕，手上全是单子。'],
+  ['ning', '这儿，电话和时间都写在最上面。您拿出来给我看看，咱俩别各指各的单子。', { sprite2: portraits.qian }],
+  ['qian', '大字这张。行，我回去也给老伴看一眼。'],
+  ['sys', '你把联系单放到了老钱伸手就能抽出来的地方。临走他从袋底翻出两包菜种，往你手上一放。', { image: 'cg_c5_qian_seeds', imageLabel: '老钱留下的两包菜种', closeup: true, effect: { heart: 1, item: 'c5_qian_seeds', flag: 'c5_qian_gift', badge: 'c5_followup' } }],
+  ['qian', '两包，一包给科里。窗台就能种，浇水别太勤。'],
 ], 'c5_s2_evening_0', { bg: 'bg_pet_center_day_v2' })
 chain('c5_s2_evening', [
   ['sys', '老钱走后，候诊区慢慢空了。你们把最后一份报告与次日名单交好，外面的窗户已经映出室内的灯。'],
@@ -228,11 +234,11 @@ finish('c5_s2_end', '第二班交接完成，值班补贴150金币。你把菜�
 
 // 第3班：方向选择→闪烁与定位→多角度发射投影→同源重建。
 chain('c5_s3', [
-  ['sys', '11月8日，15:20。今天跟单光子室学习。顾老师把一幅重叠的发射投影留在工作站旁，临床医师已在复核，你先看它为什么会叠到一起。'],
-  ['gu', '这里也是接收体内发出的光子。γ相机不用PET那样配一对，先得知道这一束从哪个方向来。'],
-  ['ning', '教具拿来了。只有两个小目标，别找第三个，我擦它的时候已经数过了。'],
-  ['me', '我先猜，它俩要是前后挤在一起，一个方向看就会重叠。'],
-  ['sys', '你把同一个双目标模体打开。光子从两处向外发散，屏幕前方摆着有小孔的准直器；旁边是一格格还没累计的探测位置。'],
+  ['sys', '11月8日，15:20。单光子室做完质控。宁宁提来两个一模一样的盒子，左边放教具，右边放饭。她想了想，又把两盒换了个位置。', { sprite: portraits.ning }],
+  ['gu', '先不猜饭在哪。看看这个模体。屏幕上一个影子，你觉得里面有几个？'],
+  ['ning', '反正我擦了两处。你不信，待会儿换一边看。'],
+  ['me', '要是俩排成一条线，从这边看就叠住了。'],
+  ['sys', '顾老师把模体和带小孔的准直器摆上工作台。你先从这个方向看，再决定要不要转相机。'],
 ], 'c5_s3_hub', { bg: 'bg_pet_control_day_v2' })
 ask('c5_s3_hub', '单光子室交接完，你和顾老师回到工作站。操作前可以歇一小会儿。', [
   detour('资料角：看看“母核”和“子核”那两张标签', 'c5_s3_number_0', 'c5_number_seen'),
@@ -249,38 +255,38 @@ chain('c5_s3_ning', [
   ['me', '两个目标，还是两个饺子？'],
   ['ning', '饺子不止两个，放心。你拿左边，我去把饭救回来。', { effect: { flag: 'c5_s3_ning_done' } }],
 ], 'c5_s3_hub', { bg: 'bg_breakroom' })
-steps.c5_s3_collimator = scene('gu', '改变孔的长度，看看斜着来的光子能不能过去。方向留下了多少，计数又留下了多少，盯住这两个变化。', { bg: 'bg_pet_control_day_v2', tool: { kind: 'pet', task: 'collimator', title: '孔后的光子来自哪里？', prompt: '只改孔长，追踪同一模体的接受方向、通过计数与两个目标的轮廓；接着看晶体、光电倍增与定位。', help: '在孔宽不变的模型里，加长孔会更严格地选择方向，也会损失部分计数。准直器几何影响灵敏度与分辨率，随后才进入闪烁、光电转换与定位链。', next: 'c5_s3_detector_0' } })
+steps.c5_s3_collimator = scene('gu', '拉长这些孔，看看哪些光子会被挡住。', { bg: 'bg_pet_control_day_v2', tool: { kind: 'pet', task: 'collimator', title: '留下哪条路？', prompt: '拖动孔长，看方向、计数和两个目标的轮廓怎么变。', help: '孔宽相同时，孔越长，斜着来的光子越难通过。留下来的计数少了，但方向更清楚。', next: 'c5_s3_detector_0' } })
 chain('c5_s3_detector', [
-  ['me', '同一个源，孔长也会改变通过的方向和读数。刚才那一闪，后面怎么变成屏幕的一格？', { card: 'c5_collimator' }],
-  ['gu', '晶体把γ光子的能量变成可见光，光电倍增管再把光转为电信号并放大，定位电路算它落在哪里。', { card: 'c5_gamma_chain' }],
-  ['gu', '还会估计事件能量，用能量窗口筛掉一部分不合适的事件。最后是一格格累计，不是按一次快门就有完整图。'],
-  ['sys', '你沿着准直器、晶体、光电转换与定位的次序看了一遍。接收链认清后，顾老师打开了相机另一个方向的投影。', { effect: { flag: 'c5_gamma_chain_seen' } }],
+  ['me', '孔长了，收得少些，方向倒更明白了。刚才晶体闪那一下，怎么变成屏幕上的一格？', { card: 'c5_collimator' }],
+  ['gu', 'γ光子打上去，晶体闪一下。光电倍增管把这点光变成能测的电脉冲。', { card: 'c5_gamma_chain' }],
+  ['me', '再从信号算出落在哪格？我还以为准直器后面就直接出图了。'],
+  ['gu', '这么一格一格累起来。现在把相机转过去，我想看看刚才那个影子。', { effect: { flag: 'c5_gamma_chain_seen' } }],
 ], 'c5_s3_spect_intro_0', { bg: 'bg_pet_control_day_v2' })
 chain('c5_s3_spect_intro', [
   ['me', '换个方向看，刚才挤成一处的两个目标分开了。'],
   ['gu', 'γ相机一个方向得到发射投影。SPECT从多个角度收投影，再重建断层，才能把这种重叠拆开。'],
-  ['ning', '那张临床投影交给医师看了。咱给这两个小目标多收几个方向，看看工作站手里多了什么。'],
+  ['ning', '刚才那一眼只够猜。来，多收几个方向，看看谁猜对了。'],
 ], 'c5_s3_spect', { bg: 'bg_pet_control_day_v2' })
-steps.c5_s3_spect = scene('gu', '给同一模体增加投影方向。计算模型在半圈内均匀取样，你看方向少和方向多时，正弦图与断层有什么变化。', { bg: 'bg_pet_control_day_v2', tool: { kind: 'pet', task: 'spect', title: '同两个目标，多看几个方向', prompt: '把半圈内均匀方向数从4增加到64，对照投影、正弦图和同源FBP断层；源与计数条件保持不变。', help: '每个方向给出一幅发射投影。模型把角度和探测位置组织成正弦图，再用滤波反投影估计分布。这里改变方向数量，不是把某个角度反复累计，也不是患者临床采集指令。', next: 'c5_s3_spect_done' } })
-steps.c5_s3_spect_done = scene('me', '单幅投影里会挤在一起，换方向就有新的分开信息。断层是把这些测量重建出来的，不是把最亮那张放大。', { bg: 'bg_pet_control_day_v2', card: 'c5_spect', effect: { skill: 1, badge: 'c5_projection_turn', flag: 'c5_spect_seen' }, next: 'c5_s3_late_0' })
+steps.c5_s3_spect = scene('gu', '方向少的时候，你只知道它俩挤在了一处。再多看几眼。', { bg: 'bg_pet_control_day_v2', tool: { kind: 'pet', task: 'spect', title: '从一个影子到两个目标', prompt: '增加观察方向，看投影怎样拼成一张断层。', help: '各角度量到的投影排成正弦图，再用滤波反投影重建同一模体。', next: 'c5_s3_spect_done' } })
+steps.c5_s3_spect_done = scene('me', '现在看见两个了。刚才从正面看，我还以为只有一个长的。', { bg: 'bg_pet_control_day_v2', card: 'c5_spect', effect: { skill: 1, badge: 'c5_projection_turn', flag: 'c5_spect_seen' }, next: 'c5_s3_late_0' })
 chain('c5_s3_late', [
-  ['sys', '示范结束，你把教具装回左边的盒子。临床医师继续复核那份断层资料，宁宁把当班交接补好。'],
-  ['sys', '傍晚，窗外的光收了。顾老师收到县院送来的旧项目回函；班内的成像工作已经完成，你可以留下看一眼，也可以先回去。', { bg: 'bg_pet_control' }],
+  ['ning', '你收教具，我开饭盒。今天这个不用转过去看，光闻就知道是哪一个。'],
+  ['sys', '吃完饭，窗外已经暗了。县院的旧项目回函到了，顾老师留在休息室等电话，你可以去看看。', { bg: 'bg_pet_control' }],
 ], 'c5_s3_after_hub', { bg: 'bg_pet_control_day_v2' })
 ask('c5_s3_after_hub', '收班前还有一小段空档。', [
-  detour('休息室：看旧项目回函（可选旧线收尾）', 'c5_s3_meeting_0', 'c5_sms_resolved'),
+  detour('休息室：看看县院送来的回函', 'c5_s3_meeting_0', 'c5_sms_resolved'),
   { text: '用市院明信片，给老周写两句', next: 'c5_s3_postcard_0', cond: { item: 'c5_postcard', notFlag: 'c5_postcard_used' }, effect: { loseItem: 'c5_postcard', flag: 'c5_postcard_used' } },
   { text: '收好教具，下班', next: 'c5_s3_end' },
 ], { bg: 'bg_pet_control' })
 // 可选八句闭合旧线；资料处理由院方完成，玩家不参加整班核查会。
-steps.c5_s3_meeting_0 = scene('sys', '院方已与接收方档案员对过原件。顾老师把回函摊开，小雷从远程窗口接入，你只留下看这几页。', { bg: 'bg_breakroom', next: 'c5_s3_records_4' })
+steps.c5_s3_meeting_0 = scene('sys', '县院和接收方对过了原件。顾老师摊开回函，把电话移到桌子中间。小雷在那一头等着。', { bg: 'bg_breakroom', next: 'c5_s3_records_4' })
 steps.c5_s3_records_4 = scene('sys', '首版提案、导出批次、合作登记和付款凭据能相互对应：小雷先提出商业算法合作、整理院内样本并收过报酬，院里原授权未涵盖这个用途。', { bg: 'bg_pet_control', image: 'cg_c5_record_confrontation_v2', closeup: true, card: 'c5_data_source', effect: { flag: 'c5_lei_origin_verified', badge: 'c5_source' }, next: 'c5_s3_reveal_4' })
-steps.c5_s3_reveal_4 = scene('sys', '后续商业用途与交付附件由韩经理签署。院方暂停相关权限和使用，保留原件，继续追溯此前接收的副本。', { bg: 'bg_pet_control', effect: { flag: 'c5_han_identified' }, next: 'c5_s3_reveal_5' })
-steps.c5_s3_reveal_5 = scene('lei', '是我先提的，也收了钱。后来断网、留证都是真的，可我一直没讲前面那份合作。材料这次交齐了。', { bg: 'bg_pet_control', communication: 'call', phone: portraits.lei, sprite: '', effect: { flag: 'c5_lei_accounted' }, next: 'c5_s3_sms_0' })
+steps.c5_s3_reveal_4 = scene('sys', '韩经理签过后续商业用途和交付的附件。院里先停了相关权限，正在追断网之前交出去的副本。', { bg: 'bg_breakroom', effect: { flag: 'c5_han_identified' }, next: 'c5_s3_reveal_5' })
+steps.c5_s3_reveal_5 = scene('lei', '是我先提的，也收了钱。后来网是我断的，原件也留了。可前面那份合作，我一直没说。', { bg: 'bg_breakroom', communication: 'call', phone: portraits.lei, sprite: '', effect: { flag: 'c5_lei_accounted' }, next: 'c5_s3_sms_0' })
 steps.c5_s3_sms_0 = scene('sys', '旧短信号码、发送时间和厂家旧工作号登记也已对上。你们接通雯雯，确认那两句提醒。', { bg: 'bg_breakroom', communication: 'call', next: 'c5_s3_sms_1' })
 steps.c5_s3_sms_1 = scene('wen', '喂，听得见吗？两条是我发的。看见同批样本换了用途，我怕回收盒子把本地回执也带走。两版附件我都交了。', { bg: 'bg_breakroom', communication: 'call', phone: portraits.wen, sprite: '', voice: 'vox_trilogy_wen_v2', next: 'c5_s3_sms_4' })
 steps.c5_s3_sms_4 = scene('sys', '雯雯交出的附件与独立存档一致。县院盒子的厂家外网始终断着，本地原件仍留院；查的是断网前已外传的资料。', { bg: 'bg_breakroom', card: 'c5_offline', effect: { flag: 'c5_sms_resolved', badge: 'c5_old_message' }, next: 'c5_s3_sms_5' })
-steps.c5_s3_sms_5 = scene('gu', '后面由核查人员接着做。饭盒也该找回来了，走吧。', { bg: 'bg_breakroom', effect: { flag: 'c5_source_checked' }, next: 'c5_s3_after_hub' })
+steps.c5_s3_sms_5 = scene('gu', '这几页让院里接着查。我给你留了门，拿完饭盒就回去歇着吧。', { bg: 'bg_breakroom', effect: { flag: 'c5_source_checked' }, next: 'c5_s3_after_hub' })
 finish('c5_s3_end', '第三班完成，值班补贴150金币。你从方向选择追到投影和断层，把两个小目标的教具收好。', 'c5_shift3_done')
 // 已有中途档的旧资料节点只接入短收尾，不补造“已看完”旗标。
 for (const id of ["c5_s3_lei_0","c5_s3_lei_1","c5_s3_lei_2","c5_s3_han_0","c5_s3_han_1","c5_s3_han_2","c5_s3_meeting_1","c5_s3_meeting_2","c5_s3_meeting_3","c5_s3_records_0","c5_s3_records_1","c5_s3_records_2","c5_s3_records_3","c5_s3_evidence_q","c5_s3_evidence","c5_s3_evidence_help","c5_s3_reveal_0","c5_s3_reveal_1","c5_s3_reveal_2","c5_s3_reveal_3","c5_s3_reveal_6","c5_s3_lei_q","c5_s3_lei_account","c5_s3_lei_both","c5_s3_sms_2","c5_s3_sms_3","c5_s3_sms_reason_0","c5_s3_sms_reason_1","c5_s3_sms_reason_2","c5_s3_sms_reason_3"]) {
@@ -289,13 +295,13 @@ for (const id of ["c5_s3_lei_0","c5_s3_lei_1","c5_s3_lei_2","c5_s3_han_0","c5_s3
 
 // 第4班：先就诊，再查询旧记录；延迟显像属于同日医师安排。
 chain('c5_s4', [
-  ['sys', '11月11日，14:40。下午跟班前，你在中心接到许建平的电话。他按预约来到市院，县里医生告诉过他你正在这里进修。', { bg: 'bg_pet_control_day_v2', communication: 'call' }],
-  ['xu', '县里医生告诉我，你在市院。我不是让你给我插队，就是想问清楚走哪扇门。', { communication: 'call', phone: portraits.xu, sprite: '' }],
-  ['me', '按预约到核医学中心。我在交接后过来。您的旧资料都带上。'],
-  ['sys', '你来到候诊区，叫号屏亮起“许建平”。他把名字写得很慢，每个字都写在格子中间。', { bg: 'bg_pet_center_day_v2' }],
-  ['xu', '我带了旧片。许建平，退休前跑长途客车。以前白天赶车，夜里赶回来，字就没好好写。', { voice: 'vox_trilogy_mystery_v2' }],
-  ['me', '退休以后呢？'],
-  ['xu', '不赶车了。到了复诊那天还是早早醒，生怕自己又误了班车。'],
+  ['sys', '11月11日，14:40。你刚站到控制台旁，手机响了。县院转诊名单上的许建平先到了市院。', { bg: 'bg_pet_control_day_v2', communication: 'call', phone: portraits.xu }],
+  ['xu', '县里说你在这儿。我在两个楼中间，手上这单写着核医学，哪扇门才是？', { communication: 'call', phone: portraits.xu, sprite: '' }],
+  ['me', '往有蓝椅子的大厅走。您坐那儿就行，我交了班出来找您。', { communication: 'call', phone: portraits.xu, sprite: '' }],
+  ['sys', '候诊区，许建平把名字一笔一画写在格子中间，另一只手还压着那袋片子。', { bg: 'bg_pet_center_day_v2', sprite: portraits.xu, caseId: 'c5_xu' }],
+  ['xu', '我带了旧片。今天提前一班车到的，结果还是差点走错门。', { voice: 'vox_trilogy_mystery_v2' }],
+  ['me', '您总是提前一班到？'],
+  ['xu', '以前跑长途，早到就能少慌一会儿。退休了，还是改不过来。'],
 ], 'c5_s4_hub', { bg: 'bg_pet_center_day_v2' })
 ask('c5_s4_hub', '顾老师先做临床评估。患者尚未注射，你可以帮他处理一件与采集无关的事。', [
   detour('休息室：宁宁拿来一张手绘路线', 'c5_s4_map_0', 'c5_s4_map_done'),
@@ -303,11 +309,12 @@ ask('c5_s4_hub', '顾老师先做临床评估。患者尚未注射，你可以�
   { text: '回候诊区，继续本次检查', next: 'c5_s4_clinical_0' },
 ], { bg: 'bg_pet_center_day_v2' })
 chain('c5_s4_father', [
-  ['xu', '父亲叫许守义。1998年离家，县医院是我后来能找到的最后一站。'],
-  ['sys', '他拿出证明材料。窗口工作人员核验身份关系与查询手续，接着核对旧转诊线索。'],
-  ['xu', '我以前以为找着一张像他的片子，就算找着人了。现在知道不行。'],
-  ['sys', '工作人员收好材料，在回执上写下联系人与两天后的回复时间。许建平摸了一遍口袋，确认这张没有跟旧片袋混在一起。', { effect: { flag: 'c5_father_applied' } }],
-], 'c5_s4_hub', { bg: 'bg_pet_center_day_v2' })
+  ['xu', '还有件小事。我父亲叫许守义，1998年就是从我们县转走的。我跑了好多趟，还是不知道后来去了哪。'],
+  ['sys', '你陪他到档案窗口。工作人员核对关系和手上的转诊线索，联系了当年的接收医院。'],
+  ['xu', '这回我带的是写着名字的单子。以前看见像他的片子，总忍不住多问一句。'],
+  ['sys', '工作人员请他两天后等回电。许建平把受理回执放进另一边口袋，和自己的复诊单分开。', { effect: { flag: 'c5_father_applied' } }],
+], 'c5_s4_archive_after', { bg: 'bg_pet_center' })
+steps.c5_s4_archive_after = scene('sys', '许建平把口袋扣好，才朝电梯那边走。', { bg: 'bg_pet_center', next: 'c5_s4_end' })
 chain('c5_s4_map', [
   ['ning', '外地人老在两栋楼之间绕。我画了这条线，你看看是不是漏了电梯。', { giftTo: 'ning' }],
   ['me', '没有漏电梯。漏了你自己藏饭盒的那间屋。'],
@@ -319,41 +326,50 @@ chain('c5_s4_ai', [
   ['gu', '对。你看，它把边上的肌肉也圈进来了。先改位置，再和原图一起看。', { card: 'c5_ai', effect: { flag: 'c5_ai_seen' } }],
 ], 'c5_s4_hub', { bg: 'bg_pet_control_day_v2' })
 chain('c5_s4_clinical', [
-  ['gu', '许先生，县里的MRI和随访资料我看过了。左侧深颈部这组淋巴结样改变还在，性质不清楚，这次主要看这一处。'],
-  ['xu', '不是每年换个机器就能查出来，是吧？'],
-  ['gu', '不是每年都需要换。以前查的是当时的问题；这回左颈有持续的改变，我们顺着它往下看。'],
+  ['gu', '许先生，县里送来的随访资料我看了。左颈那几处改变还在，这次主要看这一带。'],
+  ['xu', '哦，今天是为脖子来的。腰那张我也带了，怕缺什么。'],
+  ['gu', '带着没坏处。我先看颈部这袋。'],
   ['sys', '顾老师确认方案。准备和注射完成后，许建平在摄取区安静休息，把两只手放在外套上。你回控制台等采集安排。', { bg: 'bg_pet_uptake_day_v2', next: 'c5_s4_acquire' }],
   ['me', '左颈这一处摄取不特别高，CT的轮廓也还不能定性。', { image: 'pet_neck', bg: 'bg_pet_control_day_v2', imageLabel: '许建平｜本次颈部PET/CT对照' }],
-  ['gu', '嗯，数值只能帮忙。它受采集时间、实际活度这些条件影响；这组改变目前还不能下确定结论。', { card: 'c5_suv' }],
+  ['gu', '嗯。也得看是多久拍的、实际活度是多少。这个数放在整组图里看，目前还不能定性。', { image: 'pet_neck', card: 'c5_suv' }],
 ], 'c5_s4_gray_q', { bg: 'bg_pet_center_day_v2' })
 steps.c5_s4_acquire = scene('sys', '到点后，宁宁领许建平走进检查室。他躺好，隔着窗口抬了一下手；采集床进入探测器环，你看着本次采集进度开始走动。', { bg: 'bg_pet_control_day_v2', scan: { kind: 'pet', label: '许建平｜本次PET/CT采集', durationMs: 3000, sound: 'trilogy_pet_scan_v2' }, next: 'c5_s4_attenuation_0' })
 chain('c5_s4_attenuation', [
-  ['sys', '采集结束。你在工作站看到同次CT和PET：一份给出结构，一份给出摄取分布，光子从体内走到探测器的路程还没有凭空消失。'],
-  ['me', '深处的光子会被挡掉一些。只按外面接到了多少去画，深处的源就可能显得偏少。'],
-  ['gu', '对，光子会衰减，也会散射。PET/CT用CT信息做衰减校正，还帮助定位；两种图错位时，校正和融合都要复核。', { card: 'c5_attenuation' }],
+  ['sys', '采集结束。顾老师把本次颈部的融合图放到屏幕上，等你先开口。', { image: 'pet_neck', imageLabel: '许建平｜本次颈部PET/CT对照', next: 'c5_s4_read_q' }],
+  ['gu', '顺着CT能看清，这几处在左颈深部。PET告诉我们这一带的摄取，边界和邻近结构还得回到CT。', { image: 'pet_neck' }],
+  ['gu', 'CT还提供组织衰减的信息。图要是没对齐，亮点可能落错地方，校正也可能跟着出偏差。', { image: 'pet_neck', card: 'c5_attenuation' }],
 ], 'c5_s4_clinical_4', { bg: 'bg_pet_control_day_v2' })
-ask('c5_s4_gray_q', '许建平看着本次图像问：“数值不高，是不是就不用再查了？”', [
+ask('c5_s4_read_q', '顾老师问：“你想先核对哪一处？”', [
+  { icon: '🔎', text: '顺着CT的轮廓，找亮处在左颈的什么位置', next: 'c5_s4_attenuation_1' },
+  { icon: '🌓', text: '问问CT怎样帮PET补偿光子衰减', next: 'c5_s4_read_ac' },
+], { bg: 'bg_pet_control_day_v2', image: 'pet_neck', sprite: portraits.gu })
+steps.c5_s4_read_ac = scene('gu', '深处发出来的光子，一些在路上就没到探测器。只按收到多少去画，深处容易被低估。我们借CT估有多少在路上损失了。', { bg: 'bg_pet_control_day_v2', image: 'pet_neck', next: 'c5_s4_attenuation_2' })
+ask('c5_s4_gray_q', '许建平坐下，指指屏幕：“这个亮得也不厉害，是不是就不用再查了？”', [
   { text: '「不能只看这个数，让顾老师结合结构和前片解释。」', next: 'c5_s4_gray_honest' },
   { text: '「您最怕听到哪一句？我们先把问题说清。」', next: 'c5_s4_gray_listen' },
-], { bg: 'bg_pet_center_day_v2', sprite: portraits.xu })
+], { bg: 'bg_pet_center_day_v2', sprite: portraits.xu, image: 'pet_neck' })
 steps.c5_s4_gray_honest = scene('xu', '好。我刚才看见颜色不亮，就想赶紧回去。这回得把话听全。', { bg: 'bg_pet_center_day_v2', next: 'c5_s4_delay_0' })
 steps.c5_s4_gray_listen = scene('xu', '怕又说“再看看”，我就不知道下一趟什么时候来。可这次我也不能假装不查。', { bg: 'bg_pet_center_day_v2', next: 'c5_s4_delay_0' })
 chain('c5_s4_delay', [
-  ['gu', '根据这次情况，我安排同日的局部延迟显像。先解释清楚：补看了，也可能仍没有确定答案。'],
-  ['sys', '许建平继续等候。傍晚，安排的局部延迟采集完成，窗外也暗了。顾老师对照同一处改变，摄取变化不大。', { bg: 'bg_pet_control', image: 'pet_neck', imageLabel: '许建平｜同日局部延迟显像，未重新注射' }],
-  ['gu', '炎性改变和某些低摄取病灶都还需要结合临床。可以讨论取样等进一步评估，也要考虑位置和您的情况。', { card: 'c5_delayed' }],
-  ['xu', '取样我得想想。今天先把复诊约好，别因为我犹豫，后面的也没了。', { bg: 'bg_pet_center' }],
-  ['gu', '好。今天先把意见、联络方式和复诊安排写清，您有新症状及时联系。'],
-  ['sys', '许建平把复诊单收好，自己念了一遍联系时间。顾老师回到工作站，把本次条件与技术质量一并补到报告里。'],
+  ['gu', '我想请您再等一阵，傍晚只补看颈部，用的还是刚才那次药。'],
+  ['sys', '等到天擦黑，许建平回到候诊区。宁宁把椅子往暖气那边挪了挪。', { bg: 'bg_pet_center', sprite: portraits.ning, sprite2: portraits.xu }],
+  ['gu', '刚才延迟那组变化不大，单凭这两次显像还分不清。复诊时把取样这件事也一起商量。', { card: 'c5_delayed' }],
+  ['xu', '取样我想回家跟人说一声。复诊能先给个时间吗？我最怕回去就只剩“再等等”。'],
+  ['gu', '能。你下周二来，我给县里回个电话，资料就放一处，省得两边再找。'],
+  ['sys', '顾老师回工作站。宁宁把复诊单递过去，许建平照着单子一个字一个字地按进手机。', { sprite: portraits.xu }],
 ], 'c5_s4_record_guard', { bg: 'bg_pet_center_day_v2' })
 steps.c5_s4_record_guard = scene('sys', '许建平把复诊提醒存进手机。宁宁帮他把字体调大一点，他终于不用举到眼前找那一行。', { bg: 'bg_pet_center', next: 'c5_s4_wait_0' })
 chain('c5_s4_wait', [
   ['xu', '以前我跑车，等着发车还挺坐得住。今天这一会儿，比开几站路都长。'],
   ['me', '后面的联系时间已经约好。您要是没接到电话，就照这张单去找负责医师。'],
   ['xu', '嗯。先去吃点东西，不然我又要问为什么饿得慌。'],
-  ['sys', '你送他到电梯口。今天看的摄取与结构是两种信息，结果仍需要继续评估；许建平把自己的复诊单收进衣袋。', { effect: { badge: 'c5_two_pockets', flag: 'c5_xu_exam_done' } }],
-], 'c5_s4_end', { bg: 'bg_pet_center' })
-finish('c5_s4_end', '第四班交接完成，值班补贴150金币。初次与延迟采集的时间分别写好，你把摄取、结构与校正条件接在了同一个问题上。', 'c5_shift4_done')
+  ['sys', '走到电梯口，许建平又摸了一遍放复诊单的地方。这次还没伸手找，手机屏幕上已经有了提醒。', { sprite: portraits.xu, effect: { badge: 'c5_two_pockets', flag: 'c5_xu_exam_done' } }],
+], 'c5_s4_archive_q', { bg: 'bg_pet_center' })
+ask('c5_s4_archive_q', '等电梯的时候，许建平摸出一张旧转诊单。“边上的查询窗口还没关？我想过去问问。”', [
+  { icon: '📁', text: '陪他去档案窗口', next: 'c5_s4_father_0', cond: { notFlag: 'c5_father_applied' } },
+  { icon: '🚪', text: '送他到电梯口，回科室交班', next: 'c5_s4_end' },
+], { bg: 'bg_pet_center', sprite: portraits.xu })
+finish('c5_s4_end', '第四班结束，值班补贴150金币。你收好本子，发现纸边还压着许建平给自己写的复诊时间。', 'c5_shift4_done')
 
 // 第5班：同源计数涨落与重建；把观察留给接班的新同事。
 chain('c5_s5', [
@@ -366,7 +382,6 @@ chain('c5_s5', [
 ask('c5_s5_hub', '最后一班的计数比较已经准备好。开始前还有一段空档。', [
   detour('休息室：和顾老师整理转诊联系人', 'c5_s5_contacts_0', 'c5_contacts_done'),
   detour('走廊：宁宁教你认采集结束的提示', 'c5_s5_buzzer_0', 'c5_buzzer_done'),
-  detour('窗口旁：给老钱的回复安排回访', 'c5_s5_qian_0', 'c5_qian_followed'),
   { text: '用市院明信片，给老周写两句', next: 'c5_s5_postcard_0', cond: { item: 'c5_postcard', notFlag: 'c5_postcard_used' }, effect: { loseItem: 'c5_postcard', flag: 'c5_postcard_used' } },
   { text: '拿育苗小盆，向老钱问问这两包菜种', next: 'c5_seed_pot_0', cond: { item: 'c5_seed_pot', flag: 'c5_qian_gift', notFlag: 'c5_seed_pot_used' }, effect: { loseItem: 'c5_seed_pot', flag: 'c5_seed_pot_used' } },
   { text: '回工作站，累计同一模体的计数', next: 'c5_s5_noise_0' },
@@ -382,20 +397,20 @@ chain('c5_s5_buzzer', [
   ['sys', '你绕过门边，看见小定时器还在闪。宁宁按掉提示，把它摆回交接表旁；摄取区那扇门始终没有打开。', { effect: { flag: 'c5_buzzer_done', badge: 'c5_sound_source' } }],
 ], 'c5_s5_hub', { bg: 'bg_pet_center_day_v2' })
 chain('c5_s5_qian', [
-  ['sys', '老钱按约定联系了转诊医师，后续评估正在进行。他从县里给护士站回了电话。', { communication: 'call' }],
-  ['qian', '没有丢那张单子。老伴还拿透明袋给我套了一层。', { communication: 'call', phone: portraits.qian, sprite: '' }],
-  ['me', '好的，后面的结果跟负责医师核对。菜种我收好了。'],
-  ['qian', '你是收到的这个年轻人？那就等你回去再种。市里这会儿的窗台太冷。', { communication: 'call', phone: portraits.qian, sprite: '', effect: { flag: 'c5_qian_followed' } }],
-], 'c5_s5_hub', { bg: 'bg_pet_control_day_v2' })
+  ['sys', '你刚把对照关掉，护士站接到老钱的电话。宁宁递过话筒：“他说约上了，找你说句话。”', { communication: 'call', phone: portraits.qian }],
+  ['qian', '我跟转诊的医生说上话了。本来怕又让我住下，结果人家说下周先去门诊。我也跟老伴说了，她还问我怎么憋到现在。', { communication: 'call', phone: portraits.qian, sprite: '' }],
+  ['me', '这回知道该找谁了。您的菜种我也收好了。', { communication: 'call', phone: portraits.qian, sprite: '' }],
+  ['qian', '拿回县里种，放屋里。找个旧饭盒都行，底下记得扎孔。', { communication: 'call', phone: portraits.qian, sprite: '', effect: { flag: 'c5_qian_followed' } }],
+], 'c5_s5_dusk_0', { bg: 'bg_pet_control_day_v2' })
 chain('c5_s5_noise', [
   ['me', '同一个目标，计数也会抖。那我怎么知道图上这一小团灰是结构，还是这一回恰好少接了几颗？'],
-  ['gu', '先把同样条件的事件累计起来。衰变是随机的，计数会有泊松涨落；我们看相对涨落怎样影响同一幅重建。'],
+  ['gu', '别急着动设置。先把下一段计数加进去，同一模体、同一套重建。看那团灰待在哪儿。'],
 ], 'c5_s5_counting', { bg: 'bg_pet_control_day_v2' })
-steps.c5_s5_counting = scene('gu', '每次加进下一段计数，最多二十段。模体、投影与重建条件保持不变，跟住那两处目标，再看周围的灰雾。', { bg: 'bg_pet_control_day_v2', tool: { kind: 'pet', task: 'counting', title: '多收一些，灰雾会怎样？', prompt: '逐段累计同一发射分布的有效事件，对照累计计数和重建噪声；不改变源，也不再次给患者采集。', help: '每段模拟同样条件下的泊松计数。累计更多有效事件可减小相对涨落；算法、运动与错位造成的问题不能全靠多计数解决。', next: 'c5_s5_counting_done' } })
-steps.c5_s5_counting_done = scene('me', '目标没改，图却会被这一回接到的事件影响。看清计数条件再比较，比把每一团灰都当成新东西靠谱。', { bg: 'bg_pet_control_day_v2', card: 'c5_counting', effect: { skill: 1, badge: 'c5_counted_source', flag: 'c5_counting_seen' }, next: 'c5_s5_dusk_0' })
+steps.c5_s5_counting = scene('gu', '跟住那两个目标，看看旁边的灰影。', { bg: 'bg_pet_control_day_v2', tool: { kind: 'pet', task: 'counting', title: '灰影待在哪儿？', prompt: '加进下一段计数，比较刚才和现在的断层。', help: '每段都有泊松计数涨落。有效事件积得越多，相对涨落通常越小，两处目标更容易辨认。', next: 'c5_s5_counting_done' } })
+steps.c5_s5_counting_done = scene('me', '两个目标留在原地，边上的小灰块却没原来那么显眼。幸好刚才没先把它圈进去。', { bg: 'bg_pet_control_day_v2', card: 'c5_counting', effect: { skill: 1, badge: 'c5_counted_source', flag: 'c5_counting_seen' }, next: 'c5_s5_qian_0' })
 chain('c5_s5_dusk', [
-  ['sys', '最后一批门诊离开，窗外的光慢慢收了。宁宁收好候诊区的小凳子，你把同源计数与重建的两版结果留在工作站。'],
-  ['gu', '这两版留好，用的就是同一份投影。回县里给新人比一比，别光说哪个名字听着高级。'],
+  ['sys', '宁宁收好候诊区的小凳子。你翻着这几天的演示，想起回县后的第一班已经排了个新人。'],
+  ['gu', '我把两份模体演示给你拷一份。你第一次过来连更衣室都没找着，现在倒要去教别人了。'],
 ], 'c5_s5_report_q', { bg: 'bg_pet_control' })
 // 商品只在持有且尚未用过时出现；消费、旗标与游标由共享运行时一起保存。
 function postcard(prefix: string, next: string) {
@@ -417,16 +432,16 @@ chain('c5_seed_pot', [
   ['sys', '你给小盆垫好底托，装上土，把菜种仍封在原袋里。行李又多了一件，回县后能直接摆上窗台。', { effect: { flag: 'c5_seed_pot_ready', badge: 'c5_window_seed' } }],
 ], 'c5_s5_hub', { bg: 'bg_breakroom' })
 ask('c5_s5_report_q', '顾老师问：“回去带新人，你准备先让他看什么？”', [
-  { text: '让他先看同一份投影的不同重建，再试着找差别', next: 'c5_s5_report_ok', effect: { flag: 'c5_report_complete' } },
-  { text: '先把发射源、探测和重建接起来，留一个能亲手改变的地方', next: 'c5_s5_report_help', effect: { flag: 'c5_report_complete' } },
+  { icon: '📊', text: '带上计数演示，让他加一段试试', next: 'c5_s5_report_ok', effect: { flag: 'c5_teach_counts' } },
+  { icon: '🔄', text: '带上转方向的演示，让他找那两个目标', next: 'c5_s5_report_help', effect: { flag: 'c5_teach_angles' } },
 ], { bg: 'bg_pet_control', sprite: portraits.gu })
-steps.c5_s5_report_ok = scene('gu', '好，先保住“同一份”。他要是分不清，就陪他回投影那里看一眼。', { bg: 'bg_pet_control', card: 'c5_reconstruction', next: 'c5_s5_review_0' })
-steps.c5_s5_report_help = scene('gu', '别一次把按钮都讲完。先让他改一个，再问图为什么跟着变。', { bg: 'bg_pet_control', card: 'c5_reconstruction', next: 'c5_s5_review_0' })
+steps.c5_s5_report_ok = scene('gu', '给他看最开始那张。别先说这里有两个，让他自己多收一段。', { bg: 'bg_pet_control', card: 'c5_reconstruction', effect: { flag: 'c5_report_complete' }, next: 'c5_s5_review_0' })
+steps.c5_s5_report_help = scene('gu', '把第一眼和转过去那眼存一起。他要是猜错，就让他自己按一次。', { bg: 'bg_pet_control', card: 'c5_reconstruction', effect: { flag: 'c5_report_complete' }, next: 'c5_s5_review_0' })
 chain('c5_s5_review', [
-  ['sys', '你把发射源、方向、符合、计数与重建的观察夹在一起。顾老师确认跟班记录，把教具盒的扣子按紧。'],
+  ['sys', '顾老师把演示和跟班记录装进同一个盒子。扣子有点紧，他按了两次才合上。'],
   ['ning', '别忘了自己的杯子。你们县的师父已经给我发过一次寻杯启事了。'],
   ['me', '他是怕我把杯子留这儿，人倒回去了。'],
-  ['sys', '许建平的后续评估已经约好，老钱也按转诊医师的安排继续检查。你把设备状态交给下一班。'],
+  ['sys', '下一班推门进来。你把设备状态和待回的电话交给他，手边的笔刚好写完最后一行。'],
   ['gu', '明天晨会。设备上的问题会问，食堂几楼最好吃先不考。'],
   ['sys', '你收好末班记录，写下“11月15日：晨会”。'],
 ], 'c5_s5_end', { bg: 'bg_pet_center' })
@@ -434,15 +449,15 @@ finish('c5_s5_end', '五次进修值班完成，末班补贴150金币。你可�
 
 // 晨会后回到日常与带教；父亲回函是可选的五句停留。
 chain('c5_epi', [
-  ['sys', '11月15日，晨会结束。你收好本子，宁宁把落在椅背上的外套拿来。两周里记下的那些小图，终于能连成一条成像过程。'],
-  ['ning', '外套和饭盒都在。你要是只带走教具，我还得再追一趟。'],
-  ['sys', '许建平来确认后续联系。他自己的进一步评估继续按顾老师和转诊医师的安排进行。'],
-  ['xu', '复诊我约好了。窗口还把父亲那份回复交给我了，我想坐一会儿再走。'],
+  ['sys', '11月15日，晨会散了。许建平来窗口核复诊时间。手机还没掏出来，他先把星期几说对了。', { sprite: portraits.xu }],
+  ['ning', '下周同一个窗口。上回你打的是总机，这次打单子右下角那个号。', { sprite2: portraits.xu }],
+  ['sys', '许建平低头，把右下角的号码放大给你看。原来他已经存好了。', { sprite: portraits.xu }],
+  ['xu', '这回都记好了。我去坐会儿，你忙你的。'],
 ], 'c5_epi_pause', { bg: 'bg_pet_center_day_v2' })
-ask('c5_epi_pause', '行李还在宿舍。你可以在这里坐一小会儿，再去收拾。', [
-  { text: '陪许建平看看父亲的回函和那封旧信（可选）', next: 'c5_epi_4', cond: { notFlag: 'c5_father_resolved' } },
-  { text: '收好本子，准备回县', next: 'c5_epi_after_0' },
-], { bg: 'bg_pet_center_day_v2' })
+ask('c5_epi_pause', '许建平给你腾了点地方。窗边那把椅子还空着。', [
+  { icon: '✉️', text: '坐一会儿，陪他打开回函', next: 'c5_epi_4', cond: { notFlag: 'c5_father_resolved' } },
+  { icon: '🚪', text: '和许建平道别，回去收拾行李', next: 'c5_epi_after_0' },
+], { bg: 'bg_pet_center_day_v2', sprite: portraits.xu })
 steps.c5_epi_4 = scene('sys', '县院与当年接收他的外地省院已核对身份、转诊索引和留存记录：许守义1998年转往该院，2001年在当地病逝。交付的旧影像复制件属于他，姓名和登记号都能对应。', { bg: 'bg_pet_center_day_v2', image: 'item_father_film', imageLabel: '许守义｜经核验的旧影像复制件', next: 'c5_epi_5' })
 steps.c5_epi_5 = scene('xu', '这次真是父亲那份。我以前总拿一张像他的片子猜，名字都没问清。', { bg: 'bg_pet_center_day_v2', next: 'c5_epi_6' })
 steps.c5_epi_6 = scene('sys', '老工友家属回函和旧登记相符：许守义转院后暂住工友家，想把病看完再回禾川。2000年寄给儿子的信因迁址退回；2001年的后续记录与家属回函也已核对。', { bg: 'bg_pet_center_day_v2', next: 'c5_epi_father_0' })
@@ -453,28 +468,36 @@ for (const id of ["c5_epi_7","c5_epi_8","c5_epi_9","c5_epi_father_1","c5_epi_fat
   steps[id] = scene('sys', '许建平收好自己的复诊单，父亲的回复仍放在桌边。你在旁边坐下。', { bg: 'bg_pet_center_day_v2', next: 'c5_epi_pause' })
 }
 chain('c5_epi_after', [
-  ['sys', '许建平的后续评估继续按约进行。你收起本子，去和顾老师、宁宁道别。'],
-  ['gu', '带教记录给你，书签也拿一张。宁宁画的那个探测器环，她坚持说比我画得圆。', { image: 'item_pet_bookmark', effect: { item: 'c5_pet_bookmark', flag: 'c5_gu_gift' } }],
-  ['sys', '旧项目回函又补了一句：小雷的合作与收款、韩经理的后续交付继续分别核查，相关权限和使用仍暂停；旧终端断网与留证的事实都保留。', { skipUnlessFlag: 'c5_sms_resolved', next: 'c5_epi_after_5' }],
-  ['sys', '小雷后来的断网、留证也列在材料中。核查人员继续处理，原件仍留在院里。', { skipUnlessFlag: 'c5_sms_resolved' }],
-  ['sys', '雯雯提交的两版附件已留存，旧副本继续追溯。你收好自己的本子。', { skipUnlessFlag: 'c5_sms_resolved' }],
-  ['sys', '行李箱合上。你把观察本、老周的便笺与菜种放在不同的夹层。两周进修结束了。'],
+  ['ning', '外套、饭盒。你再数一遍。上回你头也不回，差点把饭盒留给我们科了。'],
+  ['gu', '带教记录给你，书签也拿一张。宁宁画的探测器环。她说比我画得圆。', { image: 'item_pet_bookmark', imageKind: 'object', effect: { item: 'c5_pet_bookmark', flag: 'c5_gu_gift' } }],
+  ['sys', '回宿舍收拾行李时，你收到回函的存档通知。院里保留两版附件，继续追查断网前交出去的副本。', { bg: 'bg_pet_dorm', skipUnlessFlag: 'c5_sms_resolved', next: 'c5_epi_after_5' }],
+  ['sys', '回函已经留在院里。宁宁帮你把行李推到门边。', { next: 'c5_epi_after_5' }],
+  ['sys', '回函已经留在院里。宁宁帮你把行李推到门边。', { next: 'c5_epi_after_5' }],
+  ['sys', '你把老周的便笺和老钱的菜种夹在本子里。拉完行李箱，又伸手摸了一下饭盒。', { bg: 'bg_pet_dorm' }],
   ['sys', '回县后的一个晚上，老周来电。电话那边有学生搬椅子的声音。', { bg: 'bg_office', communication: 'call' }],
   ['zhou', '市院的饭怎么样？', { communication: 'call', phone: portraits.zhou, sprite: '' }],
   ['me', '不错。宁宁说您的寻杯启事写得特别详细。'],
   ['zhou', '学生问我以前为什么不出去。我说想留，他们还在等第二段。', { communication: 'call', phone: portraits.zhou, sprite: '' }],
   ['me', '然后呢？'],
   ['zhou', '然后让他们搬椅子。你今晚带谁？', { communication: 'call', phone: portraits.zhou, sprite: '' }],
-  ['sys', '县院走廊，新来的进修技师推开控制室门。你接过值班表，让他先看看设备状态。', { bg: 'bg_ctcontrol_ready' }],
-  ['trainee', '老师，这里两个“重建”，是不是同一件事？'],
+  ['sys', '县院控制室。你挂了电话，把总搁在门后的那把椅子拉到自己旁边。新来的技师探进半个脑袋，手里还攥着一张空白交班表。', { bg: 'bg_ctcontrol_ready', sprite: portraits.trainee }],
+  ['trainee', '我来早了？刚才在门口听您说，市院的东西也带回来了？'],
 ], 'c5_epi_teach_q', { bg: 'bg_pet_center_day_v2' })
-ask('c5_epi_teach_q', '你刚想一次讲完，想起自己第一回坐在这里时，根本不知道该看哪一处。', [
-  { text: '「先打开同次断层。你看看那个三维按钮会改变什么。」', next: 'c5_epi_teach_try' },
-  { text: '「我陪你看。先说你觉得哪一步重新照了人。」', next: 'c5_epi_teach_talk' },
+ask('c5_epi_teach_q', '你把带回的模体演示打开，给新人让出鼠标。', [
+  { icon: '📊', text: '让他试着多加一段计数', next: 'c5_epi_teach_try' },
+  { icon: '🔄', text: '让他从另一个方向找目标', next: 'c5_epi_teach_talk' },
 ], { bg: 'bg_ctcontrol_ready', sprite: portraits.trainee })
-steps.c5_epi_teach_try = scene('trainee', '哦，断层还是那一份。那我点一下，您帮我看着。', { bg: 'bg_ctcontrol_ready', next: 'c5_done' })
-steps.c5_epi_teach_talk = scene('trainee', '我先猜，工作站这一步应该没有。说错了您再提醒我。', { bg: 'bg_ctcontrol_ready', next: 'c5_done' })
-steps.c5_done = scene('sys', '打卡机咔哒一声。你把备用椅子拉到身边，让新人坐下。今晚的正式报告仍由值班医师签发，而你开始陪另一个人学着值班。', { bg: 'bg_ctcontrol_ready', effect: { flag: 'c5_done', badge: 'c5_next_shift' }, end: true })
+steps.c5_epi_teach_try = scene('trainee', '我先加一段？您坐这儿帮我看着。', { bg: 'bg_ctcontrol_ready', next: 'c5_county_counts' })
+steps.c5_epi_teach_talk = scene('trainee', '我猜是两个，刚才正好挡住了。能让我换个方向看看吗？', { bg: 'bg_ctcontrol_ready', next: 'c5_county_angles' })
+steps.c5_county_counts = scene('me', '这段给你，自己按。', { bg: 'bg_ctcontrol_ready', tool: { kind: 'pet', task: 'counting', title: '让新人加一段计数', prompt: '加一段计数，陪他看看刚才那团灰。', help: '加计数时，模体和重建保持原样。', next: 'c5_county_counts_done' } })
+steps.c5_county_angles = scene('me', '能，鼠标归你。', { bg: 'bg_ctcontrol_ready', tool: { kind: 'pet', task: 'spect', title: '让新人多看一个方向', prompt: '增加投影方向，陪他找出重叠的目标。', help: '两个目标始终在原位，换方向可以分开投影。', next: 'c5_county_angles_done' } })
+steps.c5_county_counts_done = scene('trainee', '我本来以为那团灰也算一个。下回我先试着多收一段。', { bg: 'bg_ctcontrol_ready', next: 'c5_county_sow' })
+steps.c5_county_angles_done = scene('trainee', '原来另一个在后面。要是只看刚才那一眼，我还真看不出来。', { bg: 'bg_ctcontrol_ready', next: 'c5_county_sow' })
+steps.c5_county_sow = scene('sys', '交班以后，你找来一个旧饭盒，在底下扎几个孔，把老钱留给科里的那包菜种播下去。盒子摆在县院窗台，另一包还夹在本子里。', { bg: 'bg_office_day', image: 'item_qian_seeds', imageKind: 'object', effect: { flag: 'c5_seed_sown' }, next: 'c5_county_seed_time' })
+steps.c5_county_seed_time = scene('sys', '几周后的早晨，新人已经会自己交班了。你把水壶拎到窗边，桌上的手机震了一下。', { bg: 'bg_office_day', next: 'c5_county_seed_text' })
+steps.c5_county_seed_text = scene('qian', '我这边出了三棵，你那儿呢？', { bg: 'bg_office_day', communication: 'sms', phone: portraits.qian, sprite: '', next: 'c5_county_sprout' })
+steps.c5_county_sprout = scene('sys', '你正想回老钱一句“还没呢”，一低头，窗台上有一小片绿。', { bg: 'bg_office_day', image: 'cg_c5_seed_sprout_plain', imageLabel: '县院窗台｜菜种冒出新芽', closeup: true, cameraMotion: 'push', next: 'c5_done' })
+steps.c5_done = scene('sys', '第五章·微光，完', { bg: 'bg_office_day', image: 'cg_c5_seed_sprout_plain', imageLabel: '县院窗台｜菜种冒出新芽', closeup: true, cameraMotion: 'settle', effect: { flag: 'c5_done', badge: 'c5_next_shift' }, end: true })
 
 const badges: TrilogyChapter['badges'] = {
   c5_handover: { name: '钥匙交回', icon: '🗝️', desc: '见证老周正式离岗，收好交接便笺' },
@@ -522,7 +545,7 @@ const cards: TrilogyChapter['cards'] = {
 const book: TrilogyChapter['book'] = [
   { title: '01｜源放在哪里', body: 'X射线成像用体外射线源看衰减；核医学引入标记药物，接收体内发出的光子，估计药物与核素的分布。' },
   { title: '02｜核素与药物', body: 'α、β与γ是不同衰变形式。PET利用β+衰变后正电子湮灭的一对光子；常见单光子显像利用γ发射体。核素给出信号，标记药物参与体内过程。' },
-  { title: '03｜一半，再一半', body: '同一份氟-18活度约110分钟剩一半，220分钟剩四分之一。放射性活度指单位时间内发生的衰变数，与剩余核数及衰变常数有关。' },
+  { title: '03｜一半，再一半', body: '密封瓶内的氟-18约110分钟剩一半活度，220分钟剩四分之一。1 Bq表示平均每秒1次衰变。药物进入体内后，如果还有生物清除，体内活度通常会降得更快，此时有效半衰期短于物理半衰期。' },
   { title: '04｜三条来路', body: '反应堆、回旋加速器和核素发生器都可提供医用核素。发生器从母核衰变产生的子核中分离所需核素；半衰期和供应时间影响安排。' },
   { title: '05｜一对511keV光子', body: '正电子失去动能后与电子湮灭，常产生两光子，各约511keV、方向近乎相反。PET接收的是湮灭光子，不是直接拍下正电子。' },
   { title: '06｜响应线', body: '一对探测器近乎同时接收到同次湮灭光子，约束出一条响应线LOR。只有这一对读数，还不能确定线上哪个位置发生了湮灭。' },
@@ -542,38 +565,63 @@ const book: TrilogyChapter['book'] = [
   { title: '20｜不是无限小的点', body: '正电子在湮灭前有行程，光子方向也并非严格180°。TOF用到达时间差进一步约束响应线上的区段，不会把有限分辨率变成一个无误差的点。' },
 ]
 const quiz: TrilogyChapter['quiz'] = [
-  { q: '同一份氟-18活度，约110分钟后还剩多少？', options: ['约一半', '全部不变', '约两倍', '必定为零'], answer: 0, explain: '一个物理半衰期后约剩一半。' },
-  { q: 'PET环上的符合探测，主要利用什么？', options: ['正电子湮灭产生的一对光子', '连续可见光闪烁', '探头发出的超声波', 'MRI的梯度回声'], answer: 0, explain: 'PET利用正电子湮灭后光子的符合探测。' },
-  { q: 'PET与CT融合图错位，首先应怎样看？', options: ['对照原图、结构与多平面，评估技术质量', '拖到看着顺眼就宣布已修复运动', '把错位亮点直接定成转移', '只留颜色最艳的图'], answer: 0, explain: '融合便于定位，运动和呼吸差异仍须复核。' },
-  { q: 'FDG摄取较高，能否单独证明癌症？', options: ['不能，生理活动和炎症等也可摄取', '能，只要颜色够亮', '能，只要患者有既往病史', '能，只要AI也提示发亮'], answer: 0, explain: '摄取须结合CT形态、临床与既往检查。' },
-  { q: 'γ相机的准直器主要做什么？', options: ['限制光子的入射方向，建立位置对应', '把γ光子变成可见光', '放大电流信号', '让药物不再衰变'], answer: 0, explain: '机械准直器首先建立方向与位置的对应；闪烁晶体随后负责光转换。' },
-  { q: 'γ相机中把γ光子的能量变成可见光的是？', options: ['闪烁晶体', '机械准直器', '病人的椅子', '图像色标'], answer: 0, explain: '闪烁晶体产生可见光，光电倍增管再转换并放大信号。' },
-  { q: 'SPECT需要从多个角度取得投影，主要为了？', options: ['从各方向信息重建体内核素分布', '让核素的半衰期变长', '把发射成像变成外部X射线照相', '只选最亮的一张平面图'], answer: 0, explain: '多角度发射投影构成正弦图，可用滤波反投影或迭代法估计分布。' },
-  { q: '一对符合探测器读数通常先约束出什么？', options: ['一条响应线LOR', '一个绝对精确的核素位置', '一张已经签发的诊断', '病灶的病理类型'], answer: 0, explain: '常规符合探测给出响应线；重建需要汇集许多响应线。' },
-  { q: '相同条件下重复测量放射源，计数仍有变化，主要体现什么？', options: ['衰变事件的统计涨落，符合泊松规律', '设备每次都发生故障', '药物每次必定变成别的示踪剂', '图像颜色改变了衰变规律'], answer: 0, explain: '随机衰变使计数围绕平均值涨落；更多有效计数能减小相对涨落。' },
-  { q: 'PET/CT中的CT数据除了定位，还可以用于？', options: ['衰减校正', '停止正电子湮灭', '让所有响应线都不再有散射', '使旧计数自动翻倍'], answer: 0, explain: 'CT提供的组织信息可用于PET衰减校正，仍须注意错位与技术质量。' },
+  // 活度与衰变
+  { q: '密封的氟-18源校准时活度为8 MBq。约220分钟后，活度最接近多少？', options: ['4 MBq', '2 MBq', '1 MBq', '0.5 MBq'], answer: 1, explain: '约110分钟减半，220分钟经过两次减半，8变4再变2。' },
+  { q: '活度计显示某样品为1 Bq，这个数描述什么？', options: ['每克样品平均有一个核发生衰变', '探测器在一分钟内收到一个事件', '平均每秒发生一次核衰变', '一个光子向样品沉积了1焦耳能量'], answer: 2, explain: 'Bq按单位时间的核衰变次数计。检测到多少事件还受探测条件影响。' },
+  { q: '同一份校准源保持原样，只把探测器往后挪。读数变少了，哪种解释合适？', options: ['探测器接到的份额变小，源的活度并未随移动改变', '源的半衰期缩短了', '接收的每个光子能量都按距离下降', '源的活度按距离立刻下降'], answer: 0, explain: '远处的探测器通常接到更小一部分发射光子。源本身仍按同样的衰变规律变化。' },
+  { q: '同一种核素一份在密封瓶里，一份在体内还会被逐渐清除。哪一份的活度更早降至一半？', options: ['密封瓶中的一份', '一定同时', '要看哪台机器的计数更多', '有生物清除的体内那份'], answer: 3, explain: '体内一份同时受物理衰变和生物清除影响，所以有效半衰期更短。' },
+  // 湮灭、符合与空间约束
+  { q: 'PET环在两端探测到一对未散射的湮灭光子。两颗光子的典型能量分别是多少？', options: ['约140 keV和140 keV', '约511 keV和511 keV', '约511 keV和1022 keV', '约1022 keV和1022 keV'], answer: 1, explain: '正电子与电子湮灭通常产生方向近乎相反、各约511 keV的两个光子。' },
+  { q: '一次真符合只保存了两端探测器的编号，暂时没有飞行时间信息。用这条记录能画出什么？', options: ['沿患者体表的一条圆弧', '两探测器正中间唯一确定的一点', '连接两端的响应线', '与两端连线垂直的一条线'], answer: 2, explain: '真符合把湮灭位置约束在两端连线附近。一次记录不能定出线上哪个点，还要汇集许多条响应线。' },
+  { q: '工作站把来自两次不同湮灭的两个光子配成一对，因为两者到得很近。这是什么？', options: ['随机符合', '散射符合', '真符合', '只记录了单个光子'], answer: 0, explain: '两个光子来自不同湮灭，即使过了时间窗，也形成的是随机符合。' },
+  { q: '同一次湮灭的一个光子撞到组织，改变方向后仍被接受。连两端探测器时，最可能发生什么？', options: ['得到真实方向的两条线', '两探测端的中点随即成为真实发射点', '正确的线只会变短，不会改变方向', '得到的响应线可能偏离湮灭位置'], answer: 3, explain: '光子的飞行方向改变了。光子仍能被记录，但按探测器位置连出的线可能偏了。' },
+  // γ相机与SPECT
+  { q: '同一台γ相机换成孔宽相同、孔更长的准直器。固定观察方向下通常有什么变化？', options: ['容许的方向更宽，计数更多', '容许的方向更窄，通过计数通常更少', '光电倍增管会因而给出更大的增益', '相同源会使全部读数原样保持'], answer: 1, explain: '长孔更容易挡住斜着来的光子，保住更多方向信息也会牺牲一部分灵敏度。' },
+  { q: '在γ相机里，进入探头的γ光子怎样变成后面的电脉冲？', options: ['准直孔先发光，再由晶体放大光', '光电倍增管先裁掉斜射光子，再由准直器生成电信号', '闪烁晶体先产生可见光，光电倍增管再转换并放大信号', '先靠相机转动使光子减速，再由床边探头测电压'], answer: 2, explain: '方向筛选之后，闪烁晶体把沉积的能量变成可见光，光电倍增管接着把光转成可测信号。' },
+  { q: 'γ相机接到一个能量明显偏离光峰的事件。能量窗主要帮忙做什么？', options: ['筛去可能散射的部分事件', '直接算出事件在深度方向的位置', '为缺失的角度生成新投影', '补偿源在等候期间的衰变'], answer: 0, explain: '能量窗按事件能量筛选。部分散射光子损失了能量，可以借此减少它们对图像的影响。' },
+  { q: '两个模体目标从正面拍时正好叠在一起。哪种操作有助于把它们在断层中分开？', options: ['把正面投影放大', '只用同一方向多拍几次并平均', '把正面投影的灰度窗调窄', '从多个不同方向收集投影再重建'], answer: 3, explain: '换方向能得到补充的位置线索。合用多角度投影可以估计两处目标所在的断层。' },
+  // PET/CT、摄取与计数
+  { q: '两处组织在CT上看着相似，但其中一处FDG摄取更高。PET的差别主要来自什么？', options: ['这两处在CT上的X射线衰减分布', '这两处与葡萄糖代谢相关的示踪剂摄取不同', '两处距离检查床边缘的差别', 'PET把CT的灰度用彩色画了一遍'], answer: 1, explain: 'FDG摄取反映与葡萄糖代谢相关的活动。CT与PET提供的是两类互补信息。' },
+  { q: '胸腹交界的融合图把亮点叠到器官边缘。想弄清位置，先看哪组信息？', options: ['只看最亮层的SUV', '只看采集开始时间', '同次CT的器官轮廓，再对照PET原图和相邻层', '先把融合图调到最亮'], answer: 2, explain: '先用CT定位，再对照PET和相邻层确认。呼吸差异可能让两个图层错开。' },
+  { q: 'PET重建除了需要对应的解剖位置，为什么还会用到同一次CT？', options: ['估计不同组织让多少湮灭光子在途中损失', '让PET先把所有病灶的性质确定下来', '用CT衰减相同判定PET摄取相同', '通过CT补齐配对中没接到的单个光子'], answer: 0, explain: 'CT提供组织衰减的信息，可用于PET衰减校正。同一次CT也帮助把亮点放回解剖位置。' },
+  { q: '用同样条件对固定模体累计更多有效计数，重建和显示尺度都保持不变。一般会怎样？', options: ['核素的物理半衰期变短', '相对计数涨落会更大', '位置错配会同时自动消失', '相对计数涨落减小，弱结构较容易辨认'], answer: 3, explain: '泊松计数的标准差随平均计数的平方根增加，所占比例下降，所以累计更多事件通常能让图像更稳定。' },
 ]
 
 function adapt(id: string, step: TrilogyStep, state: GameState): TrilogyStep {
   const f = state.flags
+  const fatherReplyAvailable = (f.c3_xu_query_started || f.c4_father_transfer || f.c5_father_applied) && !f.c5_father_resolved
+  if (id === 'c5_apply_0' && f.c4_nuclear_training_ready) return { ...step, text: '2028年11月，县院。市院那边提醒你明天报到。你合上值班本，起身回去收拾行李。', next: 'c5_training_depart_0' }
+  if (id === 'c5_apply_0' && state.dlc?.ch4?.chapter?.done) return { ...step, text: '2028年10月，县院。你送走一位去市院做PET/CT复查的患者。他问了两遍该去哪栋楼。你回办公室翻出上回在市院写过的本子，把核医学中心的电话也记在后面。' }
   if (id === 'c5_training_depart_0' && f.c4_nuclear_training_ready) return { ...step, text: '2028年11月2日下午。此前确认的进修安排明天开始：澜江市三甲医院核医学中心，两周、五次跟班。县院替班、带教联系人和宿舍都已落实，你把车票放进透明袋，拉好行李箱的拉链。' }
   if (id === 'c5_pro_note_0' && f.c2_payoff_zhou_cup) return { ...step, text: '纸上是设备交接联系人和保养要点。老周看你拿着以前他送的杯子：“还没丢，挺好。”你把便笺夹进随身本。' }
   if (id === 'c5_pro_receiving_0' && f.zhou_truth) return { ...step, text: '急诊护士领来一位穿旧外套的老人。你认出他是2024年老周照顾过的那位。今天申请单夹着临时身份条码，证件栏还等着补齐。' }
-  if (id === 'c5_s2_0' && state.dlc?.dr?.served?.includes('p_qian')) return { ...step, text: '11月5日，15:10。下午门诊。那位在2025年DR白班见过的老钱，提着又厚了一层的片袋站在中心门口。' }
-  if (id === 'c5_s2_1' && state.dlc?.dr?.served?.includes('p_qian')) return { ...step, text: '是你啊。当时那张复查稳定，医生说清了，我踏实过一阵。今天有新变化，得再问清。', voice: undefined }
+  if (id === 'c5_s2_0' && state.dlc?.dr?.served?.includes('p_qian')) return { ...step, text: '11月5日下午。老钱还是提着那只片袋，比你在县院DR白班见到的时候又鼓了一层。宁宁给他挪来椅子。' }
+  if (id === 'c5_s2_1' && state.dlc?.dr?.served?.includes('p_qian')) return { ...step, text: '是你啊。上回那张片子还在底下压着呢。今天的单子我倒找不着了。', voice: undefined }
+  if (id === 'c5_s2_result_4' && f.c5_qian_sorted) return { ...step, text: '老钱自己翻到你刚才理好的新片夹层，把联系单放在最前面。他又从袋底翻出两包菜种，往你手上一放。' }
   if (id === 'c5_s3_meeting_0' && f.data_audit) return { ...step, text: '你记得三年前会上说过要核查。成像工作收班后，顾老师拿来院方与独立档案员核过的简要回函，小雷在远程窗口等着。' }
   if (id === 'c5_s3_sms_0' && f.c2_terminal_sms_seen) return { ...step, text: '你留下的旧短信号码、时间与厂家旧工作号登记对上了，确实是雯雯。你们按登记接通她的电话。' }
   if (id === 'c5_s3_sms_1' && f.c3_wen_copy_kept) return { ...step, text: '喂，听得见吗？两条是我发的。前年让你们留核对联，也是怕回收带走本地回执。两版用途附件我这次都交齐了。' }
-  if (id === 'c5_s4_father_0' && f.c4_father_transfer) return { ...step, text: '县里核到转诊线索后，我把父亲的名字写清了：许守义。证明材料都在，今天按原线索查下去。' }
-  if (id === 'c5_s5_qian_2' && !f.c5_qian_gift) return { ...step, text: '单子收好了就行。后面的结果跟负责医师核对，您有问题再联系护士站。' }
-  if (id === 'c5_s5_qian_3' && !f.c5_qian_gift) return { ...step, text: '好，电话上这些字，我让老伴也记了一遍。有人接，我就不自己瞎猜了。' }
-  if (id === 'c5_s5_qian_3' && f.c5_seed_pot_ready) return { ...step, text: '你那个盆记得带走。回县里放室内，别在这边刚种上，人先回去了。' }
-  if (id === 'c5_epi_5' && (f.archive_film || f.mystery_told)) return { ...step, text: '这才是他的，不是你们片库里那张无名片。名字、登记号都对上了，我不用再拿一张像他的片子猜。' }
-  if (id === 'c5_epi_after_0' && f.c5_father_resolved) return { ...step, text: '许建平带着父亲的回复走向电梯，自己的复诊也继续按约进行。你收起本子，去和顾老师、宁宁道别。' }
-  if (id === 'c5_epi_after_0' && f.c5_qian_followed) return { ...step, text: '你记得老钱按单上的电话接上了转诊医师。许建平的后续评估也已有安排，你收起本子，去和顾老师、宁宁道别。' }
+  if (id === 'c5_s3_late_0' && f.c5_s3_ning_done) return { ...step, text: '幸好教具没放微波炉里。饺子也热好了，顾老师那份你先拿去。' }
+  if (id === 'c5_s4_clinical_0' && f.c4_neck_followup) return { ...step, text: '许先生，县里单独转过来的左颈资料我看了。后来的随访还看得见那几处改变，今天就顺着这条往下查。' }
+  if (id === 'c5_s4_father_0' && f.c4_father_transfer) return { ...step, text: '县里核到了父亲的转诊存根。我把名字写清了，许守义。材料都带着，您能陪我去问一句吗？' }
+  // Older local drafts could bring this cursor forward before the PET case.
+  if (id === 'c5_s4_archive_after' && !f.c5_xu_exam_done) return { ...step, text: '回执收好了，许建平和你回候诊区。', next: 'c5_s4_hub' }
+  if (id === 'c5_s5_counting_done' && f.c5_qian_followed) return { ...step, next: 'c5_s5_dusk_0' }
+  if (id === 'c5_s5_qian_1' && f.c5_qian_sorted) return { ...step, text: '我跟转诊的医生说上话了。按你排的年份拿过去的，他一伸手就抽出今年那张。回去老伴问我，你这袋子什么时候这么整齐了？' }
+  if (id === 'c5_s5_qian_2' && !f.c5_qian_gift) return { ...step, text: '这回知道该找谁了。有事您再按单子上的号码联系。' }
+  if (id === 'c5_s5_qian_3' && !f.c5_qian_gift) return { ...step, text: '好。我留了点菜种给你，托去市院的亲戚带一包给护士站。回县里找个旧饭盒种就行。' }
+  if (id === 'c5_s5_qian_3' && f.c5_seed_pot_ready) return { ...step, text: '你那个盆我记得。回县了放屋里，底下那只托别忘，省得浇一回水擦一回窗台。' }
+  if (id === 'c5_epi_3' && fatherReplyAvailable) return { ...step, text: '复诊我记好了。窗口还给了我父亲的回函，你能陪我坐一会儿吗？' }
+  if (id === 'c5_epi_pause' && !fatherReplyAvailable) return { ...step, text: '你朝许建平摆摆手，回去找顾老师和宁宁道别。', choices: undefined, next: 'c5_epi_after_0' }
+  if (id === 'c5_epi_5' && f.mystery_told) return { ...step, text: '这回名字和登记号都对上了。我不用再拿你说的那张无名片猜是谁。' }
   if (id === 'c5_epi_after_5' && !f.c5_qian_gift) return { ...step, text: '行李箱合上。你把观察本、书签与老周的便笺放在不同夹层。两周进修结束了。' }
-  if (id === 'c5_epi_after_12' && f.c5_qian_gift && f.c5_seed_pot_ready) return { ...step, text: '回县后，你照老钱说的把菜种播进育苗盆，摆上室内窗台。这晚，新来的进修技师推开控制室门；你接过值班表，让他先看看设备状态。' }
-  if (id === 'c5_epi_after_12' && f.c5_qian_gift) return { ...step, text: '县院走廊，新来的进修技师推开控制室门。你把窗台上的菜种放进抽屉，接过值班表，让他先看设备状态。' }
+  if (id === 'c5_epi_after_13' && f.c5_teach_angles) return { ...step, next: 'c5_epi_teach_talk' }
+  if (id === 'c5_epi_after_13' && f.c5_teach_counts) return { ...step, next: 'c5_epi_teach_try' }
+  if (id === 'c5_county_sow' && f.c5_seed_pot_ready && f.c5_qian_gift) return { ...step, text: '下了班，你把带回来的陶土盆摆上窗台，垫好托盘，播下老钱留给科里的那包籽。他说得对，这回水没顺着窗台往下淌。', image: 'item_c5_seedpot_v2' }
+  if (id === 'c5_county_sow' && !f.c5_qian_gift) return { ...step, text: '宁宁托回县的同事带来老钱留在护士站的一小包菜种。交班以后，你找只旧饭盒扎了孔，把籽播在窗台上。' }
+  if (id === 'c5_done' && !f.c5_seed_sown) return { ...step, bg: 'bg_ctcontrol_ready', image: '', closeup: false, text: '打卡机响了一声。你把旁边的椅子拉开，让新人坐下。' }
+  if (id === 'c5_county_sprout' && f.c5_seed_pot_ready && f.c5_qian_gift) return { ...step, text: '你正想回老钱一句“还没呢”，却看见陶土盆边挤着两片绿。窗台干干净净，托盘里还有一小圈水。', image: 'cg_c5_seed_sprout_pot' }
+  if (id === 'c5_done' && f.c5_seed_pot_ready && f.c5_qian_gift) return { ...step, image: 'cg_c5_seed_sprout_pot' }
   return step
 }
 
@@ -581,10 +629,10 @@ export const CH5: TrilogyChapter = {
   id: 'ch5', title: '微光', subtitle: '核医学篇 · 两周进修，五次跟班', icon: '✨', year: 2028,
   equipment: 'γ相机 / SPECT / PET-CT · 发射、探测与重建', background: 'bg_pet_center',
   shifts: [
-    { id: 'c5_shift1', title: '第一班 · 赶不上钟', subtitle: '进修出发、交接与示踪剂订单', date: '2028年11月3日 · 晚班', start: 'c5_training_depart_0', checkinAt: 'c5_s1_0', background: 'bg_office_day' },
+    { id: 'c5_shift1', title: '第一班 · 赶不上钟', subtitle: '进修出发、交接与示踪剂订单', date: '2028年11月3日 · 晚班', start: 'c5_apply_0', checkinAt: 'c5_s1_0', background: 'bg_office_day' },
     { id: 'c5_shift2', title: '第二班 · 环上的一对', subtitle: '老钱的PET，符合探测与同次融合', date: '2028年11月5日 · 下午门诊', start: 'c5_s2_0', background: 'bg_pet_center_day_v2' },
-    { id: 'c5_shift3', title: '第三班 · 孔与方向', subtitle: 'γ相机接收链，SPECT投影与断层', date: '2028年11月8日 · 下午跟班', start: 'c5_s3_0', background: 'bg_pet_control_day_v2' },
-    { id: 'c5_shift4', title: '第四班 · 功能与位置', subtitle: '许建平的PET/CT，衰减校正与定量', date: '2028年11月11日 · 下午至傍晚', start: 'c5_s4_0', background: 'bg_pet_center_day_v2' },
+    { id: 'c5_shift3', title: '第三班 · 一个影子，两个目标', subtitle: 'γ相机接收链，SPECT投影与断层', date: '2028年11月8日 · 下午跟班', start: 'c5_s3_0', background: 'bg_pet_control_day_v2' },
+    { id: 'c5_shift4', title: '第四班 · 下次几点来', subtitle: '许建平的PET/CT，衰减校正与定量', date: '2028年11月11日 · 下午至傍晚', start: 'c5_s4_0', background: 'bg_pet_center_day_v2' },
     { id: 'c5_shift5', title: '第五班 · 数够了没有', subtitle: '计数涨落、同源重建与回县带教', date: '2028年11月14日 · 下午交接', start: 'c5_s5_0', background: 'bg_pet_center_day_v2' },
   ],
   steps, afterQuiz: 'c5_epi_0',
@@ -615,6 +663,7 @@ export const CH5: TrilogyChapter = {
     'item_father_film', 'item_zhou_note', 'item_qian_seeds', 'item_pet_bookmark',
     'bg_pet_center_day_v2', 'bg_pet_control_day_v2', 'bg_pet_uptake_day_v2',
     'cg_c5_zhou_handoff_v2', 'cg_c5_record_confrontation_v2', 'cg_c5_father_letter_v2', 'cg_c5_training_notice_v3',
+    'cg_c5_seed_sprout_plain', 'cg_c5_seed_sprout_pot',
     'item_c5_postcard_v2', 'item_c5_seedpot_v2',
     'ch2_pixel_char_m', 'ch2_pixel_char_f',
   ])],
