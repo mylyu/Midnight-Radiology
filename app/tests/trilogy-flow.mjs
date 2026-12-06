@@ -9,7 +9,7 @@ import { resolve } from 'node:path'
 import { TRILOGY } from '../src/game/trilogy-registry.ts'
 import { TRILOGY_DOCUMENTS } from '../src/game/trilogy-documents.ts'
 import { trilogyStep, trilogyCredential, trilogyBookUnlocked } from '../src/game/trilogy-session.ts'
-import { condOk } from '../src/game/store.ts'
+import { condOk, freshState } from '../src/game/store.ts'
 import { awaitChapterEntry } from './chapter-entry-driver.mjs'
 import { waitForImageAsset } from './media-identity-driver.mjs'
 
@@ -61,7 +61,8 @@ async function walk({ chapter, variant }) {
   }
   const context = await browser.newContext({ viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 900 },
     isMobile: mobile, hasTouch: mobile, deviceScaleFactor: 1 })
-  const initial = prior?.lastState ?? fixture(all), untouched = JSON.parse(JSON.stringify(initial.dlc))
+  const initial = prior?.lastState ?? (chapter.id === 'ch5' ? freshState('m') : fixture(all))
+  const untouched = JSON.parse(JSON.stringify(initial.dlc ?? {}))
   delete untouched[chapter.id]
   await context.addInitScript(({ initial, key, chapterId }) => {
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(initial))
@@ -154,10 +155,10 @@ async function walk({ chapter, variant }) {
         assert.equal(await page.locator('.trilogy-root .sprite-l, .trilogy-root .sprite-r').count(), 0, `${p.stepId}: closeup carries the scene without duplicate portraits`)
         await imageVisible(step.image)
         await fit(cinematic.locator('.ldct-cinematic__frame'), `${p.stepId}: closeup frame`)
-      } else if (TRILOGY_DOCUMENTS[step.image]) await page.locator('.trilogy-story-image .trilogy-document').waitFor()
+      } else if (TRILOGY_DOCUMENTS[step.image]) await page.locator(`[data-story-image-id="${step.image}"] .trilogy-document`).waitFor()
       else {
         await imageVisible(step.image)
-        await fit(page.locator('.trilogy-story-image img'), `${p.stepId}: case image`)
+        await fit(page.locator(`[data-story-image-id="${step.image}"] img`), `${p.stepId}: story image`)
       }
       if (!seenImages.has(step.image)) { seenImages.add(step.image); await screen(`image-${step.image}`) }
     }
@@ -261,6 +262,30 @@ async function walk({ chapter, variant }) {
       await lab.locator('img[alt="运动重影示意"]').waitFor()
       await click(lab.getByRole('button', { name: '沟通后必要补采', exact: true }))
       await lab.locator('img[alt="运动重影示意"]').waitFor({ state: 'detached' })
+    } else if (task === 'coincidence') {
+      await click(lab.getByRole('button', { name: '散射符合', exact: true }))
+      const timeWindow = lab.getByRole('slider', { name: '符合时间窗' })
+      await timeWindow.press('Home')
+      const caseBefore = await beforeImage()
+      await click(lab.getByRole('button', { name: '记录探测器 A', exact: true }))
+      await click(lab.getByRole('button', { name: '记录探测器 B', exact: true }))
+      await lab.locator('[data-pet-pair-status="rejected"]').waitFor()
+      assert.equal(await lab.locator('[data-pet-lor]').count(), 0, 'Outside the gate there is no recorded response line')
+      await timeWindow.press('End')
+      await lab.locator('[data-pet-pair-status="accepted"]').waitFor()
+      assert.equal(await lab.locator('[data-pet-lor]').count(), 1, 'Widening the window also accepts a scattered event')
+      assert.notEqual(await beforeImage(), caseBefore, 'Figure shows recorded ring endpoints and LOR')
+    } else if (task === 'fusion') {
+      await click(lab.getByRole('button', { name: 'CT', exact: true }))
+      await lab.locator('img[alt="同一层CT"]').waitFor()
+      await click(lab.getByRole('button', { name: 'PET', exact: true }))
+      await lab.locator('img[alt="同一层PET"]').waitFor()
+      await lab.getByRole('slider', { name: '移动摄取叠层' }).press('End')
+      const layer = lab.locator('img[alt="PET摄取层"]')
+      await layer.waitFor()
+      assert.match(await layer.getAttribute('style'), /translate\(20%,/)
+      await click(lab.getByRole('button', { name: '恢复原位', exact: true }))
+      await layer.waitFor({ state: 'detached' })
     } else {
       if (task === 'probe') {
         for (const name of ['线阵', '相控阵', '线阵']) await click(lab.getByRole('button', { name, exact: true }))
@@ -289,9 +314,10 @@ async function walk({ chapter, variant }) {
       }
       if (task === 'echo') await click(lab.getByRole('button', { name: '发出脉冲，扫过四条线', exact: true }))
       if (task === 'counting') {
-        await click(lab.getByRole('button', { name: '从短采集回看', exact: true }))
+        await click(lab.getByRole('button', { name: '回看第一段', exact: true }))
         const shortImage = await beforeImage()
-        for (let i = 0; i < 3; i++) await click(lab.getByRole('button', { name: '再积累一小段计数', exact: true }))
+        for (let i = 0; i < 3; i++) await click(lab.getByRole('button', { name: '再收一段计数', exact: true }))
+        await lab.getByText('第 4 / 20 段', { exact: false }).waitFor()
         assert.notEqual(await beforeImage(), shortImage, 'Additional actual counting changes the same teaching distribution')
       }
       const courseButtons = lab.locator('.trilogy-course-buttons button, .trilogy-mri-presets button, .trilogy-mri-patterns button')
@@ -300,7 +326,6 @@ async function walk({ chapter, variant }) {
         for (let i = 0; i < await courseButtons.count(); i++) { await fit(courseButtons.nth(i), `${p.stepId}: numerical option ${i}`, true); await click(courseButtons.nth(i)) }
         assert.notEqual(await beforeImage(), beforeButtons, `${task}: actual numerical option changes the diagram`)
       }
-      if (task === 'fusion') assert.equal(await lab.locator('img[alt="PET摄取层"]').count(), 1)
     }
     if (!captured.has(`tool:${task}`)) { await screen(`tool-${task}`); captured.add(`tool:${task}`) }
     if (!refreshedTool) { await refreshUnchanged('tool-parameters'); refreshedTool = true }
@@ -328,7 +353,8 @@ async function walk({ chapter, variant }) {
     }
     let choice
     if (choices.length) {
-      choice = /hub$/.test(p.stepId)
+      choice = chapter.id === 'ch5' && (/hub$/.test(p.stepId) || p.stepId === 'c5_epi_pause') ? choices.at(-1)
+        : /hub$/.test(p.stepId)
         ? all ? choices.find(c => c.cond?.ap || c.cond?.notFlag || c.cond?.notFlag2) ?? choices.at(-1) : choices.at(-1)
         : all ? choices.find(c => c.tag === 'good') ?? choices[0] : choices.at(-1)
     }
@@ -381,23 +407,21 @@ async function walk({ chapter, variant }) {
         if (p.shift === 0 || p.shift === 4) {
           await screen(`settlement-${p.shift + 1}`)
           await click(page.locator('.trilogy-bottom-menu').getByRole('button', { name: '📚 旧书', exact: true }))
-          if (chapter.id === 'ch3' || chapter.id === 'ch4') {
-            const book = page.locator(`[data-paper-book="${chapter.id}"]`)
-            await book.waitFor()
-            const unlocked = trilogyBookUnlocked(chapter, p.shift)
-            const expectedPage = chapter.id === 'ch3' ? Math.max(1, unlocked - 3) : unlocked
-            assert.equal(await book.getAttribute('data-paper-unlocked'), String(unlocked))
+          const book = page.locator(`[data-paper-book="${chapter.id}"]`)
+          await book.waitFor()
+          const unlocked = trilogyBookUnlocked(chapter, p.shift)
+          const expectedPage = chapter.id === 'ch3' ? Math.max(1, unlocked - 3) : unlocked
+          assert.equal(await book.getAttribute('data-paper-unlocked'), String(unlocked))
+          assert.equal(await book.getAttribute('data-paper-page'), String(expectedPage))
+          assert.equal(await book.locator('h4').textContent(), chapter.book[expectedPage - 1].title)
+          assert.equal(await book.locator('details').count(), 0, 'Shared paper book never falls back to the retired accordion')
+          assert(!(await book.textContent()).includes('**'), 'Paper book renders rich text without raw markers')
+          if (expectedPage > 1) {
+            await click(book.getByRole('button', { name: '← 上一页', exact: true }))
+            assert.equal(await book.getAttribute('data-paper-page'), String(expectedPage - 1))
+            await click(book.getByRole('button', { name: '下一页 →', exact: true }))
             assert.equal(await book.getAttribute('data-paper-page'), String(expectedPage))
-            assert.equal(await book.locator('h4').textContent(), chapter.book[expectedPage - 1].title)
-            assert.equal(await book.locator('details').count(), 0, 'Shared paper book never falls back to the retired accordion')
-            assert(!(await book.textContent()).includes('**'), 'Paper book renders rich text without raw markers')
-            if (expectedPage > 1) {
-              await click(book.getByRole('button', { name: '← 上一页', exact: true }))
-              assert.equal(await book.getAttribute('data-paper-page'), String(expectedPage - 1))
-              await click(book.getByRole('button', { name: '下一页 →', exact: true }))
-              assert.equal(await book.getAttribute('data-paper-page'), String(expectedPage))
-            }
-          } else assert.equal(await page.locator('.trilogy-modal .trilogy-book-page').count(), Math.min((p.shift + 1) * 4, chapter.book.length))
+          }
           await click(page.locator('[data-trilogy-close-overlay]'))
         }
         if (all && p.shift === 0) {
@@ -427,6 +451,11 @@ async function walk({ chapter, variant }) {
             await click(page.locator('.trilogy-quiz').getByRole('button', { name: question.options[answer], exact: true }))
             await page.waitForFunction(({ key, id, index }) => JSON.parse(localStorage.getItem(key)).dlc[id].chapter.quiz.questions[index].selected !== undefined,
               { key: storageKey, id: chapter.id, index: q.index })
+            if (chapter.id === 'ch5') {
+              const view = page.locator('[data-shared-chapter-quiz="ch5"]')
+              assert((await view.textContent()).includes(answer === question.answer ? '答对了。' : '答错了。'))
+              await view.getByText(`正确答案：${question.options[question.answer]}`, { exact: true }).waitFor()
+            }
             log.quizzes.push({ index: q.index, question: question.q, selected: answer, correct: question.answer })
             if (q.index === 0) await refreshUnchanged('quiz-first-answer-and-order')
           }
@@ -459,6 +488,11 @@ async function walk({ chapter, variant }) {
     assert.equal(p.applied.filter(key => key.startsWith('checkin:')).length, chapter.shifts.length, 'Every actual arrival gesture was completed')
     assert.equal(p.quiz.grade, all ? 'S' : 'C')
     assert(p.visited.includes(chapter.afterQuiz), 'Whole post-quiz ending was traversed')
+    if (chapter.id === 'ch5') {
+      assert(p.visited.includes('c5_county_sprout'), 'The chapter closes on the seeds sprouting')
+      assert(done.flags.c5_qian_gift && done.flags.c5_seed_sown)
+      assert.equal(done.flags.c5_seed_pot_ready, undefined, 'The ending works with a household container')
+    }
     assert(checkedGuard)
     if (hasTools) { assert(refreshedTool); assert(log.tools.length > 0) }
     else assert.equal(log.tools.length, 0, `${chapter.id}: no retired lab may re-enter the main chapter`)

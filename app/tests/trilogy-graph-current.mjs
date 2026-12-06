@@ -58,7 +58,7 @@ const expectedCommunicationCues = {
     'c4_wrap_1', 'c4_wrap_research_0',
   ],
   ch5: [
-    'c5_epi_after_6', 'c5_s2_postcard_2', 'c5_s3_meeting_0', 'c5_s3_postcard_2', 'c5_s3_sms_0',
+    'c5_county_seed_text', 'c5_epi_after_6', 'c5_s2_postcard_2', 'c5_s3_meeting_0', 'c5_s3_postcard_2', 'c5_s3_sms_0',
     'c5_s4_0', 'c5_s5_postcard_2', 'c5_s5_qian_0', 'c5_seed_pot_1',
   ],
 }

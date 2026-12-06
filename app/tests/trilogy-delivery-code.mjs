@@ -40,6 +40,19 @@ const hashes = new Map(Object.entries(code).map(([file, text]) => [file, createH
 const manifest = { chapters: { shell: [baseImage], ch1: [], ch2: [], dr: [], dsa: [], ldct: [], ch3: [newMedia], ch4: [], ch5: [] },
   assets: { [baseImage]: { bytes: files.get(baseImage) }, [newMedia]: { bytes: files.get(newMedia) } } }
 const evidence = { metadata, sha256ByFile: hashes }, report = deliverySizeReport(files, manifest, evidence)
+const pet = 'assets/TrilogyNuclearLab-test.js'
+const petSources = ['src/components/TrilogyNuclearLab.tsx', 'src/components/TrilogyNuclearLab.css', 'src/game/trilogy-nuclear-numerics.ts']
+const petBytes = 'export const lab = "微光";'
+const petHash = createHash('sha256').update(petBytes).digest('hex')
+const petEntry = { ...metadata.chunks[story], bytes: Buffer.byteLength(petBytes), sha256: petHash, modules: petSources }
+const verifyPet = entry => verifiedTrilogyCode(new Map([[pet, petEntry.bytes]]), {
+  metadata: { ...metadata, chunks: { [pet]: entry } }, sha256ByFile: new Map([[pet, petHash]]),
+})
+assert.deepEqual(verifyPet(petEntry).paths, [pet], 'Admit a separately loaded Chapter 5 workbench with matching hashes')
+assert.deepEqual(verifyPet({ ...petEntry, modules: [...petSources, 'src/components/TrilogyLab.tsx'] }).paths, [],
+  'A shared UI module cannot use the PET-only code allowance')
+assert.deepEqual(verifyPet({ ...petEntry, modules: petSources.slice(2) }).paths, [],
+  'A numeric source alone does not prove a complete dynamic workbench')
 assert.equal(budgetBytes, 17000000, 'Author-approved base limit is unchanged')
 assert.equal(report.trilogyExclusiveCodeBytes, files.get(story))
 assert.deepEqual(report.trilogyExclusiveCodeFiles, [story])
