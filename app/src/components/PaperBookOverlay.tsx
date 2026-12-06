@@ -12,7 +12,7 @@ export function PaperBookOverlay({
   id, title, subtitle, pages, unlocked, initialPage, lockedText, closeText,
   renderText = text => text, onPageChange, reward, rewardPage, trilogy = false, sound = true, onClose,
 }: {
-  id: 'ch1' | 'ch3' | 'ch4'
+  id: 'ch1' | 'ch3' | 'ch4' | 'ch5'
   title: string
   subtitle: string
   pages: PaperBookPage[]

@@ -249,11 +249,13 @@ export function TrilogyScreen({ state, chapter, update, onExit, renderText }: Pr
     : raw.sprite ?? (speakerKey !== 'sys' && speakerKey !== 'me' ? chapter.characters[speakerKey]?.sprite : undefined)
   const phoneSprite = raw.phone
   const contactName = chapter.id === 'ch3' ? ch3ContactName(chapter, raw)
-    : chapter.id === 'ch4' ? ch4ContactName(chapter, node, raw) : person?.name || '手机消息'
+    : chapter.id === 'ch4' ? ch4ContactName(chapter, node, raw)
+      : (phoneSprite && Object.values(chapter.characters).find(contact => contact.sprite === phoneSprite)?.name)
+        || (raw.communication === 'call' ? '电话' : '手机短信')
   const savedBackground = raw.bg ?? p.viewBg ?? shift.background
   const background = savedBackground === 'bg_mri_room' ? 'bg_mri_room_day_v2'
     : savedBackground === 'bg_mri_corridor' ? 'bg_mri_corridor_day_v2' : savedBackground
-  const objectImage = chapter.id === 'ch3' && raw.imageKind === 'object'
+  const objectImage = chapter.id !== 'ch4' && raw.imageKind === 'object'
   const echoSpectrum = chapter.id === 'ch3' && raw.echoSpectrum && !objectImage
   const optionsVisible = done && (choices.length + giftItems.length > 0 || settlementChoice)
   return <DialogueStage ref={stage} className="trilogy-root" data-trilogy={chapter.id} data-trilogy-node={node} data-trilogy-phase={p.phase}
@@ -356,27 +358,33 @@ function TrilogyQuiz({ state, chapter, update }: Omit<Props, 'onExit' | 'renderT
   const act = (f: (s: GameState) => GameState, now: number) => { if (acceptInput(gate.current, now, 500)) update(f) }
   const score = quiz.questions.filter(r => r.selected === content[r.question].answer).length
   const showAnswer = chapter.id === 'ch3' && row.selected !== undefined
-  if (chapter.id === 'ch4') {
+  if (chapter.id === 'ch4' || chapter.id === 'ch5') {
+    const pet = chapter.id === 'ch5'
     const questions = quiz.questions.map(item => {
       const source = content[item.question]
       return { q: source.q, explain: source.explain, options: item.order.map(answer => source.options[answer]), answer: item.order.indexOf(source.answer) }
     })
-    const gradeInfo = {
+    const gradeInfo = pet ? {
+      S: { title: 'S级 · 全对', line: '顾老师把答卷翻过来：「有空给下一批进修生讲讲那两盏灯。」' },
+      A: { title: 'A级 · 稳当', line: '顾老师点点那道错题：「回控制台还看得见。记住当时哪一步就行。」' },
+      B: { title: 'B级 · 通过', line: '「回去带新人前，再把错的那几道想一遍。」顾老师把卷子还给你。' },
+      C: { title: 'C级 · 再看看', line: '宁宁把本子推过来：「看哪道卡住了，我陪你找那天的图。」' },
+    } : {
       S: { title: 'S级 · 全对', line: '老周把卷子折好塞回你手里：「行，明天你先看一圈，有拿不准的再喊我。」' },
       A: { title: 'A级 · 稳当', line: '老周指着那道错题：「这个回去再看看。别的先放着，今天没掉链子。」' },
       B: { title: 'B级 · 能用', line: '「及格是及格了。」老周把错题圈出来，「下次碰上，别光靠印象。」' },
       C: { title: 'C级 · 还得补', line: '小唐把错题本推过来：「先吃饭。吃完我陪你把这几道过一遍，明天再问老周。」' },
     }
     return <section className="trilogy-quiz" onClick={e => e.stopPropagation()} onPointerDownCapture={guard.pointerDown} onKeyDownCapture={guard.keyDown} onClickCapture={guard.click}>
-      <ChapterQuizView chapter="ch4" overlay eyebrow="县医院 · 跟班小考"
-        intro="小唐把门带上，老周抽出五道题。答完收工，饭盒还给你留着。"
+      <ChapterQuizView chapter={chapter.id} overlay eyebrow={pet ? '市院核医学中心 · 晨会' : '县医院 · 跟班小考'}
+        intro={pet ? '顾老师卷起袖子：「五道题。遇到拿不准的，就想想那天的图。」' : '小唐把门带上，老周抽出五道题。答完收工，饭盒还给你留着。'}
         questions={questions} index={quiz.index} picked={row.selected === undefined ? null : row.order.indexOf(row.selected)}
         score={score} finished={quiz.completed} grade={quiz.grade ?? 'C'} gradeInfo={gradeInfo}
         onPick={() => {}} onChoiceClick={(index, event) => { if (guard.accept(index)) act(s => answerTrilogyQuiz(s, chapter, row.order[index]), event.timeStamp) }}
         onNext={() => act(s => nextTrilogyQuiz(s, chapter), performance.now())} choiceDisabled={!ready || row.selected !== undefined}
-        onDone={() => act(s => finishTrilogyQuiz(s, chapter), performance.now())} doneLabel="收好记录，回去看看 →"
-        reward={<p className="mt-4 text-slate-300">答对 {score} / 5。医术 +{score}，金币 +{score * 20}。</p>}
-        resultNote={<p className="mt-2 text-slate-400 text-sm">成绩已经记下，回去把这三天收个尾。</p>} />
+        onDone={() => act(s => finishTrilogyQuiz(s, chapter), performance.now())} doneLabel={pet ? '收好答卷，去找宁宁 →' : '收好记录，回去看看 →'}
+        reward={<p className="mt-4 text-slate-300">答对 {score} / 5。医术 +{pet ? 1 : score}，金币 +{score * 20}。</p>}
+        resultNote={pet ? undefined : <p className="mt-2 text-slate-400 text-sm">成绩已经记下，回去把这三天收个尾。</p>} />
     </section>
   }
   return <section className="trilogy-quiz" onClick={e => e.stopPropagation()} onPointerDownCapture={guard.pointerDown} onKeyDownCapture={guard.keyDown} onClickCapture={guard.click}>
@@ -428,20 +436,21 @@ function TrilogyOverlay({ overlay, state, chapter, update, close, renderText }: 
   const p = trilogyProgress(state, chapter.id)!, gate = useRef({ until: 0 })
   const history = ownedTrilogyHistory(chapter, state)
   if (chapter.id === 'ch3' && overlay === 'book') return <Ch3Book chapter={chapter} shift={p.shift} renderText={renderText} onClose={close} />
-  if (chapter.id === 'ch4' && overlay === 'book') {
+  if (overlay === 'book') {
+    const pet = chapter.id === 'ch5'
     const unlocked = trilogyBookUnlocked(chapter, p.shift)
     return <PaperBookOverlay
-      id="ch4"
-      title="📖 《磁共振笔记》"
+      id={pet ? 'ch5' : 'ch4'}
+      title={pet ? '📖 《核医学笔记》' : '📖 《磁共振笔记》'}
       subtitle={`封面夹着市院跟班日程。按日程开放，现已解锁 ${unlocked} 页。`}
       pages={chapter.book}
       unlocked={unlocked}
       initialPage={Math.max(0, unlocked - 1)}
-      lockedText={() => '🔒 后续两页：下一日程解锁'}
+      lockedText={() => pet ? '🔒 后续四页：下一日程解锁' : '🔒 后续两页：下一日程解锁'}
       closeText="合上书，回科室"
       renderText={renderText}
       trilogy
-      onPageChange={page => update(s => trilogyReadBook(s, chapter, page))}
+      onPageChange={page => { if (!pet) update(s => trilogyReadBook(s, chapter, page)) }}
       onClose={close}
     />
   }
@@ -457,7 +466,6 @@ function TrilogyOverlay({ overlay, state, chapter, update, close, renderText }: 
             onClick={() => { if (acceptInput(gate.current, performance.now(), 500)) update(s => trilogyBuy(s, chapter, item.id)) }}>{offer?.label ?? (state.items.includes(item.id) ? '已持有' : `${item.price} 金币`)}</button></div>
       })}
       <small>刮刮乐本班 {p.shop.lotteryCount} / 5 张；刷新不会重置。</small></>}
-    {overlay === 'book' && chapter.id === 'ch5' && <><p>按班次开放 · {Math.min(20, (p.shift + 1) * 4)} / {chapter.book.length} 页</p>{chapter.book.slice(0, (p.shift + 1) * 4).map((page, i) => <details key={page.title} className="trilogy-book-page"><summary>第{i + 1}页 · {page.title}</summary><p>{renderText(page.body)}</p></details>)}</>}
     {overlay === 'manual' && <><p>已解锁 {Object.keys(chapter.cards).filter(id => state.cards?.includes(id)).length} / {Object.keys(chapter.cards).length} 张</p>
       {Object.entries(chapter.cards).filter(([id]) => state.cards?.includes(id)).map(([id, card]) => <article className="trilogy-book-page" key={id}><h3>{card.title}</h3>{card.image && (TRILOGY_DOCUMENTS[card.image] ? <TrilogyDocument id={card.image} /> : card.image === 'mri_real_motion_ghost_v1' ? <MriPulsationImage compact /> : <img src={imageAsset(card.image)} alt="" className="max-h-40 mx-auto pixel" />)}<p>{renderText(card.body)}</p></article>)}
       {history.cards.length > 0 && <section data-trilogy-legacy-collections="manual"><h3 className="mt-4 text-slate-400">历史收藏 · 已停颁</h3>{history.cards.map(([id, card]) => <article className="trilogy-book-page" key={id} data-collection-card={id}><h3>{card.title}</h3>{card.image && (TRILOGY_DOCUMENTS[card.image] ? <TrilogyDocument id={card.image} /> : card.image === 'mri_real_motion_ghost_v1' ? <MriPulsationImage compact /> : <img src={imageAsset(card.image)} alt="" className="max-h-40 mx-auto pixel" />)}<p>{renderText(card.body)}</p></article>)}</section>}

@@ -223,6 +223,11 @@ export function trilogyGive(s: GameState, chapter: TrilogyChapter, node: string,
   const person = chapter.characters[step.giftTo]?.name ?? step.giftTo
   const next = applyEffect(s, { loseItem: item,
     ...(chapter.id !== 'ch4' && item === 'snack' ? { heart: 1 } : {}) })
+  const petReply = chapter.id === 'ch5' ? (item === 'milktea' ? {
+    gu: '给我的？我腾个空，别把它搁到质控记录上。', ning: '来得正好。我下午那杯白水都还没顾上喝。', zhou: '给我尝口新的。杯盖你帮我按紧点。',
+  } : {
+    gu: '谢谢。那个饭盒找回来之前，先靠它垫一口。', ning: '谢谢。我掰一半，你也别饿着。', zhou: '我留两块给自己。剩下的搁桌上，接班的来了也能拿。',
+  } as Record<string, string>)[step.giftTo] : undefined
   const replies: Record<string, string> = chapter.id === 'ch3' ? item === 'milktea' ? {
     mei: '先放桌上，我擦个手。谢谢啊。', lei: '给我的？正好，杯子里那点早凉透了。',
     zhou: '行，今天换个口味。谢谢你啊。', he: '谢谢，跑一趟正口渴呢。', tang: '谢谢！我刚才还惦记着买一杯。',
@@ -232,7 +237,7 @@ export function trilogyGive(s: GameState, chapter: TrilogyChapter, node: string,
   } : { mei: '先放这儿，等我擦干手。……你也拿一份。', lei: '给我的？行，今晚不用啃键盘了。',
     zhou: '茶还没喝完呢。先留着，别给我扔了。', he: '来得正好，我饭还没顾上吃。', tang: '我正翻包找吃的。你要不要也坐会儿？' }
   return patchTrilogy(next, chapter.id, { gifts: [...p.gifts, key], giftReply: { node, person: step.giftTo,
-    text: replies[step.giftTo] ?? `${person}接过去，把另一把椅子拉开：「坐，别站着吃。」` } })
+    text: petReply ?? replies[step.giftTo] ?? `${person}接过去，把另一把椅子拉开：「坐，别站着吃。」` } })
 }
 export function trilogyBookUnlocked(chapter: TrilogyChapter, shift: number): number {
   const boundedShift = Math.max(0, Math.min(Math.floor(shift), chapter.shifts.length - 1))

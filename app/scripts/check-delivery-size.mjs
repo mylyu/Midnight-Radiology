@@ -9,7 +9,7 @@ const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 // The LDCT sample has no new whole-package cap. Original/shared content keeps
 // its approved limit; only explicitly LDCT-owned, independently loaded media
 // is excluded. Only provenance-verified, separately emitted Chapters 3–5 story
-// chunks may additionally use the new-chapter increment. Shared/unknown code,
+// and the Chapter 5 workbench may use the new-chapter increment. Shared/unknown code,
 // metadata itself and unregistered files remain under the unchanged base cap.
 export const budgetBytes = 17000000
 const trilogyStorySources = new Set(['src/game/ch3.ts', 'src/game/ch4.ts', 'src/game/ch5.ts', 'src/game/trilogy-registry.ts',
@@ -17,6 +17,19 @@ const trilogyStorySources = new Set(['src/game/ch3.ts', 'src/game/ch4.ts', 'src/
   'src/game/ch3-places.ts', 'src/game/ch3-staging.ts', 'src/game/ch3-picture-observations.ts', 'src/game/ch3-retired-scenes.ts',
   // CH3-only old-save read bridge; no shared runtime or active chapter engine.
   'src/game/ch3-legacy-save.ts'])
+const petWorkbenchSources = new Set([
+  'src/components/TrilogyNuclearLab.tsx',
+  'src/components/TrilogyNuclearLab.css',
+  'src/game/trilogy-nuclear-numerics.ts',
+])
+
+function assignedChapterCode(modules) {
+  if (!Array.isArray(modules) || modules.length === 0) return false
+  if (modules.every(id => trilogyStorySources.has(id))) return true
+  return modules.includes('src/components/TrilogyNuclearLab.tsx')
+    && modules.includes('src/game/trilogy-nuclear-numerics.ts')
+    && modules.every(id => petWorkbenchSources.has(id))
+}
 
 /** Optional build evidence preserves the original two-argument report API.
  * Every rejected/missing record remains protected; hashes come from artifact
@@ -32,7 +45,7 @@ export function verifiedTrilogyCode(files, build) {
   for (const [file, entry] of Object.entries(metadata.chunks)) {
     if (!entry || typeof entry !== 'object' || entry.type !== 'chunk' || entry.isEntry !== false || entry.isDynamicEntry !== true) continue
     if (!/^assets\/[^/]+\.js$/.test(file) || /^(?:index|app|shared)(?:[._-]|$)/i.test(path.posix.basename(file))) continue
-    if (!Array.isArray(entry.modules) || entry.modules.length === 0 || !entry.modules.every(id => trilogyStorySources.has(id))) continue
+    if (!assignedChapterCode(entry.modules)) continue
     if (!files.has(file) || files.get(file) !== entry.bytes || !/^[a-f0-9]{64}$/.test(entry.sha256 ?? '') || hashes?.get(file) !== entry.sha256) continue
     paths.push(file)
   }
@@ -81,7 +94,7 @@ export function deliverySizeReport(files, manifest, build) {
 
 export function assertDeliveryBudget(report) {
   assert(report.protectedBaseBytes < budgetBytes,
-    'Original/shared Pages content exceeds its 17 MB budget. Only separately admitted LDCT/Chapters 3–5 media and source-verified dedicated dynamic trilogy story code are exempt; App/shared/index/unknown files remain protected.')
+    'Original/shared Pages content exceeds its 17 MB budget. Only admitted chapter media and source-verified dedicated chapter code can use chapter allowances; App/shared/index/unknown files remain protected.')
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

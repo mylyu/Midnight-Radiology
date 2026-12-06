@@ -3,7 +3,7 @@ import { SceneBackground } from './SceneBackground'
 
 export type ChapterQuizGrade = { title: string; line: string }
 type Props = {
-  chapter: 'ch1' | 'ch4'
+  chapter: 'ch1' | 'ch4' | 'ch5'
   eyebrow: string
   intro: string
   questions: { q: string; options: string[]; answer: number; explain: string }[]
@@ -51,7 +51,8 @@ export function ChapterQuizView(props: Props) {
           <p className={`text-sm leading-relaxed ${picked === q.answer ? 'text-emerald-300' : 'text-amber-300'}`}>
             {picked === q.answer ? '✓ 答对了。' : '✗ 答错了。'}{q.explain}
           </p>
-          <button data-trilogy-quiz-next={chapter === 'ch4' ? '' : undefined} onClick={onNext}
+          {chapter === 'ch5' && <p className="mt-2 text-emerald-200 text-sm">正确答案：{q.options[q.answer]}</p>}
+          <button data-trilogy-quiz-next={chapter !== 'ch1' ? '' : undefined} onClick={onNext}
             className="mt-3 w-full py-2.5 rounded-lg bg-amber-500 text-slate-950 font-bold tracking-widest hover:bg-amber-400">
             {index + 1 >= questions.length ? '查看成绩 →' : '下一题 →'}
           </button>
@@ -62,7 +63,7 @@ export function ChapterQuizView(props: Props) {
         <p className="text-amber-200 mb-4">{gradeInfo[grade].title}</p>
         <p className="text-slate-300 text-sm leading-relaxed text-left">{gradeInfo[grade].line}</p>
         {reward}{resultNote}
-        <button data-trilogy-quiz-finish={chapter === 'ch4' ? '' : undefined} onClick={onDone}
+        <button data-trilogy-quiz-finish={chapter !== 'ch1' ? '' : undefined} onClick={onDone}
           className="mt-6 w-full py-3 rounded-lg bg-amber-500 text-slate-950 font-bold tracking-widest hover:bg-amber-400">{doneLabel}</button>
       </div>}
     </div>

@@ -118,10 +118,13 @@ function Device({ kind, progress, mriRegion, mriModel, positioningImage }: { kin
   if (kind === 'pet') {
     const room = 'trilogy_pet_scan_room_v2'
     const position = ch2CtBedPosition(progress)
+    // The reused tabletop starts farther down this room's rails; the bore is
+    // aligned with the existing front-face mask on the 1672 × 941 canvas.
+    const x = position.x - 76, y = position.y - 10
     return <div className="ch2-ct-motion trilogy-device-picture" role="img" aria-label="检查床沿轨道进入PET探测环">
       <img className="ch2-scan-room ch2-ct-fixed-room" src={imageAsset(room)} alt="" draggable={false} />
       <img className="ch2-ct-sliding-bed" src={imageAsset(CH2_CT_MOTION.bed)} alt="" draggable={false} data-scan-bed-travel={position.travel.toFixed(3)}
-        style={{ transform: `translate(${position.x / CH2_CT_MOTION.width * 100}%,${position.y / CH2_CT_MOTION.height * 100}%)` }} />
+        style={{ transform: `translate(${x / CH2_CT_MOTION.width * 100}%,${y / CH2_CT_MOTION.height * 100}%)` }} />
       <img className="ch2-ct-fixed-front" src={imageAsset(room)} alt="" draggable={false} style={{ clipPath: CH2_CT_GANTRY_CLIP }} />
     </div>
   }

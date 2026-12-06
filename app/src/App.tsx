@@ -60,7 +60,11 @@ import { mriUnlocked, unlockMri } from './game/mri-access'
 const TrilogyEntry = lazy(() => import('./components/TrilogyEntry'))
 const TrilogyVerifier = lazy(() => import('./components/TrilogyScreen').then(module => ({ default: module.TrilogyVerify })))
 const TrilogyCollections = lazy(() => import('./components/TrilogyCollections'))
-const loadTrilogyRuntime = () => Promise.all([import('./game/trilogy-registry'), import('./components/TrilogyEntry')])
+const loadTrilogyRuntime = async (id: TrilogyId) => {
+  const [registry, entry] = await Promise.all([import('./game/trilogy-registry'), import('./components/TrilogyEntry')])
+  await entry.prepareTrilogyTools(id)
+  return registry
+}
 
 type Screen = 'title' | 'select' | 'checkin' | 'night' | 'day' | 'badges' | 'quiz' | 'epilogue' | 'chapterEnd' | 'verify' | 'dlcHall' | 'dlc' | 'ch2' | 'ldct' | 'trilogy'
 
@@ -122,7 +126,7 @@ export default function App() {
           return
         }
         if (!s) { requestEntry('shell', extras, () => { setState(s); setScreen('dlcHall'); setBooted(true) }, true); return }
-        void loadTrilogyRuntime().then(([{ getTrilogy }]) => {
+        void loadTrilogyRuntime(trilogyRoute).then(({ getTrilogy }) => {
           if (epoch !== routeEpoch.current || window.location.hash !== h) return
           requestEntry(trilogyRoute, extras, () => {
           if (epoch !== routeEpoch.current || window.location.hash !== h) return
@@ -209,7 +213,7 @@ export default function App() {
       requestEntry('shell', chapterSaveAssets(s), () => { setState(s); setScreen('dlcHall') }, true)
       return
     }
-    void loadTrilogyRuntime().then(([{ getTrilogy }]) => {
+    void loadTrilogyRuntime(id).then(({ getTrilogy }) => {
       if (epoch !== routeEpoch.current) return
       requestEntry(id, chapterSaveAssets(s), () => {
       if (epoch !== routeEpoch.current) return
