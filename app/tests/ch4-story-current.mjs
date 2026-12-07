@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { CH4 } from '../src/game/ch4.ts'
 import { TRILOGY_AVAILABILITY } from '../src/game/chapter-availability.ts'
 import { checkMriPassword, MRI_UNLOCK_KEY, mriUnlocked, unlockMri } from '../src/game/mri-access.ts'
+import { isTrilogyUnlocked, TRILOGY_ACCESS, unlockTrilogy } from '../src/game/trilogy-access.ts'
 import { initializeTrilogy, trilogyProgress, trilogyStep, enterTrilogyNode, trilogyChoose, trilogyAdvance,
   trilogyReadBook, trilogyBookPageRead, trilogyBookUnlocked, beginTrilogyScan, completeTrilogyScan,
   trilogyBuy, trilogyGive, startTrilogyQuiz, answerTrilogyQuiz, nextTrilogyQuiz } from '../src/game/trilogy-session.ts'
@@ -93,7 +94,7 @@ assert.match(scanSource, /frame\.elapsedMs >= stopAt/)
 assert.match(scanSource, /接出患者，继续/)
 
 assert.equal(TRILOGY_AVAILABILITY.ch4, true)
-assert.equal(TRILOGY_AVAILABILITY.ch5, false)
+assert.equal(TRILOGY_AVAILABILITY.ch5, true)
 assert.equal(checkMriPassword(' MRI2027 '), true)
 assert.equal(checkMriPassword('ｍｒｉ２０２７'), true)
 assert.equal(checkMriPassword('mri2026'), false)
@@ -105,6 +106,11 @@ assert.equal(mriUnlocked(), false)
 assert.equal(unlockMri('mRi2027'), true)
 assert.equal(store.get(MRI_UNLOCK_KEY), '1')
 assert.equal(mriUnlocked(), true)
+assert.equal(isTrilogyUnlocked('ch5'), false, 'MRI admission does not unlock PET')
+assert.equal(unlockTrilogy('ch5', 'mri2027'), false)
+assert.equal(unlockTrilogy('ch5', ' ＰＥＴ２０２８ '), true)
+assert.equal(store.get(TRILOGY_ACCESS.ch5.key), '1')
+assert.equal(isTrilogyUnlocked('ch5'), true)
 
 const s = CH4.steps
 const text = id => s[id]?.text ?? ''

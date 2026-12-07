@@ -57,8 +57,10 @@ async function run(name, fn, initial = base(), viewport = { width: 844, height: 
   const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true, deviceScaleFactor: 1 })
   await context.addInitScript(({ initial, key }) => {
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(initial))
-    // Isolated fixture authorization for the pre-existing second-chapter entry.
+    // Isolated fixture admission. The release smoke checks the real access-code forms.
     localStorage.setItem('mr-ch2-unlock', '1')
+    localStorage.setItem('mr-ch4-unlock', '1')
+    localStorage.setItem('mr-ch5-unlock', '1')
     window.__mediaCalls = []
     HTMLMediaElement.prototype.play = function () { window.__mediaCalls.push({ kind: 'play', src: this.src }); return Promise.resolve() }
     HTMLMediaElement.prototype.pause = function () { window.__mediaCalls.push({ kind: 'pause', src: this.src }) }

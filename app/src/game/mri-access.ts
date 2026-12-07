@@ -1,23 +1,7 @@
-/** Local chapter admission only; this is not account authentication. */
-export const MRI_PASSWORD = 'mri2027'
-export const MRI_UNLOCK_KEY = 'mr-ch4-unlock'
-let sessionUnlocked = false
+import { checkTrilogyPassword, isTrilogyUnlocked, TRILOGY_ACCESS, unlockTrilogy } from './trilogy-access'
 
-export function checkMriPassword(input: string): boolean {
-  const normalized = input.trim()
-    .replace(/[！-～]/g, char => String.fromCharCode(char.charCodeAt(0) - 0xfee0))
-    .toLowerCase()
-  return normalized === MRI_PASSWORD
-}
-
-export function mriUnlocked(): boolean {
-  if (sessionUnlocked) return true
-  try { return localStorage.getItem(MRI_UNLOCK_KEY) === '1' } catch { return false }
-}
-
-export function unlockMri(input: string): boolean {
-  if (!checkMriPassword(input)) return false
-  sessionUnlocked = true
-  try { localStorage.setItem(MRI_UNLOCK_KEY, '1') } catch { /* Session admission still works. */ }
-  return true
-}
+export const MRI_PASSWORD = TRILOGY_ACCESS.ch4.password
+export const MRI_UNLOCK_KEY = TRILOGY_ACCESS.ch4.key
+export const checkMriPassword = (input: string) => checkTrilogyPassword('ch4', input)
+export const mriUnlocked = () => isTrilogyUnlocked('ch4')
+export const unlockMri = (input: string) => unlockTrilogy('ch4', input)

@@ -68,7 +68,7 @@ async function walk({ chapter, variant }) {
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(initial))
     // The separate admission test covers the real access-code form. A full
     // chapter walk starts after that local gate, without bypassing game state.
-    if (chapterId === 'ch4') localStorage.setItem('mr-ch4-unlock', '1')
+    if (chapterId === 'ch4' || chapterId === 'ch5') localStorage.setItem(`mr-${chapterId}-unlock`, '1')
   }, { initial, key: storageKey, chapterId: chapter.id })
   const page = await context.newPage()
   page.setDefaultTimeout(12000)

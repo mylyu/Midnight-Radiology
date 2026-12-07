@@ -56,7 +56,7 @@ import type { TrilogyId } from './game/trilogy-types'
 import { trilogyVisibleChanges } from './game/trilogy-feedback'
 import { initializeTrilogy, resetTrilogy } from './game/trilogy-session'
 import { isTrilogyPlayable } from './game/chapter-availability'
-import { mriUnlocked, unlockMri } from './game/mri-access'
+import { hasTrilogyAccessCode, isTrilogyUnlocked, TRILOGY_ACCESS, unlockTrilogy, type GatedTrilogyId } from './game/trilogy-access'
 const TrilogyEntry = lazy(() => import('./components/TrilogyEntry'))
 const TrilogyVerifier = lazy(() => import('./components/TrilogyScreen').then(module => ({ default: module.TrilogyVerify })))
 const TrilogyCollections = lazy(() => import('./components/TrilogyCollections'))
@@ -115,12 +115,7 @@ export default function App() {
       const extras = chapterSaveAssets(s)
       const trilogyRoute = h.match(/^#\/(ch[345])$/)?.[1] as TrilogyId | undefined
       if (trilogyRoute) {
-        if (!isTrilogyPlayable(trilogyRoute)) {
-          window.history.replaceState(null, '', '#/dlc')
-          requestEntry('shell', extras, () => { setState(s); setScreen('dlcHall'); setBooted(true) }, true)
-          return
-        }
-        if (trilogyRoute === 'ch4' && !mriUnlocked()) {
+        if (!isTrilogyPlayable(trilogyRoute) || !isTrilogyUnlocked(trilogyRoute)) {
           window.history.replaceState(null, '', '#/dlc')
           requestEntry('shell', extras, () => { setState(s); setScreen('dlcHall'); setBooted(true) }, true)
           return
@@ -208,7 +203,7 @@ export default function App() {
   }
   const enterTrilogy = (id: TrilogyId, s: GameState) => {
     const epoch = ++routeEpoch.current
-    if (!isTrilogyPlayable(id) || (id === 'ch4' && !mriUnlocked())) {
+    if (!isTrilogyPlayable(id) || !isTrilogyUnlocked(id)) {
       window.history.replaceState(null, '', '#/dlc')
       requestEntry('shell', chapterSaveAssets(s), () => { setState(s); setScreen('dlcHall') }, true)
       return
@@ -2640,6 +2635,25 @@ function Ch2Quiz({ state, update, onDone }: { state: GameState; update: (f: (s: 
 }
 
 /* ================= DLC 番外篇大厅（隐藏入口 #/dlc） ================= */
+function TrilogyAccessForm({ id, onUnlock }: { id: GatedTrilogyId; onUnlock: () => void }) {
+  const [code, setCode] = useState('')
+  const [error, setError] = useState(false)
+  return <>
+    <form className="flex gap-2" onSubmit={event => {
+      event.preventDefault()
+      if (unlockTrilogy(id, code)) { onUnlock(); playSfx('badge') }
+      else { setError(true); playSfx('buzz') }
+    }}>
+      <input aria-label={TRILOGY_ACCESS[id].label} autoComplete="off" value={code}
+        onChange={event => { setCode(event.target.value); setError(false) }} placeholder="输入访问码"
+        className={`min-w-0 flex-1 min-h-11 rounded-lg bg-slate-800 border px-3 py-2 text-slate-100 outline-none ${error ? 'border-red-400' : 'border-slate-600 focus:border-teal-400'}`} />
+      <button className="min-h-11 rounded-lg bg-teal-500 px-4 py-2 font-bold text-slate-950 disabled:opacity-40" disabled={!code.trim()}>解锁</button>
+    </form>
+    {error && <p role="alert" className="text-sm text-rose-300 mt-2">访问码不对，请核对后再试。</p>}
+    <p className="text-[11px] text-slate-500 mt-2">访问码与其他章节进度无关。</p>
+  </>
+}
+
 function DlcHallScreen({ onEnter, onEnterCh2, onEnterTrilogy, onBack }: { onEnter: (id: string, s: GameState) => void; onEnterCh2: (s: GameState) => void; onEnterTrilogy: (id: TrilogyId, s: GameState) => void; onBack: () => void }) {
   const [save, setSave] = useState<GameState | null>(() => loadState())
   const [manualOpen, setManualOpen] = useState(false)
@@ -2648,9 +2662,7 @@ function DlcHallScreen({ onEnter, onEnterCh2, onEnterTrilogy, onBack }: { onEnte
   const [ch2Ok, setCh2Ok] = useState(ch2Unlocked())
   const [pwd, setPwd] = useState('')
   const [pwdErr, setPwdErr] = useState(false)
-  const [mriOk, setMriOk] = useState(mriUnlocked)
-  const [mriCode, setMriCode] = useState('')
-  const [mriErr, setMriErr] = useState(false)
+  const [, refreshAccess] = useState(0)
 
   const startTemplate = (g: 'm' | 'f') => {
     const s = freshState(g)
@@ -2765,24 +2777,12 @@ function DlcHallScreen({ onEnter, onEnterCh2, onEnterTrilogy, onBack }: { onEnte
             {([{ id: 'ch3', title: '第三章 · 回声', icon: '〰️', desc: '2026年 · 表姐一通电话，你拍胸脯答应帮忙。本想去超声科找个熟人，没想到自己也成了跟班。' },
               { id: 'ch4', title: '第四章 · 共振', icon: '🧲', desc: '2027年 · 去市院进修，自由探查检查室内外。从跟班到回县装机，和同事一起把新机器用起来，也接住熟面孔的牵挂。' },
               { id: 'ch5', title: '第五章 · 微光', icon: '✨', desc: '2028年 · 接到进修名额，带着县院的问题去市三甲核医学中心。两周，认识另一种成像。' }] as const).filter(chapter => isTrilogyPlayable(chapter.id)).map(chapter => {
-              const locked = chapter.id === 'ch4' && !mriOk
+              const locked = hasTrilogyAccessCode(chapter.id) && !isTrilogyUnlocked(chapter.id)
               const progress = save.dlc?.[chapter.id]?.chapter
-              const tryMriCode = () => {
-                if (unlockMri(mriCode)) { setMriOk(true); setMriCode(''); setMriErr(false); playSfx('badge') }
-                else { setMriErr(true); playSfx('buzz') }
-              }
               return <section key={chapter.id} data-trilogy-entry={chapter.id} className={`bg-slate-900/90 border-2 rounded-2xl p-5 ${locked ? 'border-slate-700' : 'border-teal-500/60'}`}>
                 <div className="flex items-center gap-3"><span className="text-3xl">{locked ? '🔒' : chapter.icon}</span><h3 className="text-lg text-teal-100 font-bold">{chapter.title}</h3><span className="ml-auto text-xs text-slate-400">{progress?.done ? '已完成' : progress ? '进行中' : locked ? '访问码锁定' : '未开始'}</span></div>
                 <p className="text-sm text-slate-300 my-3">{chapter.desc}</p>
-                {locked ? <>
-                  <form className="flex gap-2" onSubmit={event => { event.preventDefault(); tryMriCode() }}>
-                    <input aria-label="MRI章节访问码" autoComplete="off" value={mriCode} onChange={event => { setMriCode(event.target.value); setMriErr(false) }} placeholder="输入访问码"
-                      className={`min-w-0 flex-1 min-h-11 rounded-lg bg-slate-800 border px-3 py-2 text-slate-100 outline-none ${mriErr ? 'border-red-400' : 'border-slate-600 focus:border-teal-400'}`} />
-                    <button className="min-h-11 rounded-lg bg-teal-500 px-4 py-2 font-bold text-slate-950 disabled:opacity-40" disabled={!mriCode.trim()}>解锁</button>
-                  </form>
-                  {mriErr && <p role="alert" className="text-sm text-rose-300 mt-2">访问码不对，请核对后再试。</p>}
-                  <p className="text-[11px] text-slate-500 mt-2">访问码仅控制本机章节入口，与前三章进度无关。</p>
-                </> : <div className="flex gap-2 mt-1">
+                {locked ? <TrilogyAccessForm id={chapter.id} onUnlock={() => refreshAccess(revision => revision + 1)} /> : <div className="flex gap-2 mt-1">
                   <button data-enter-trilogy={chapter.id} className="min-h-11 flex-1 rounded-lg bg-teal-400 text-slate-950 font-bold" onClick={() => onEnterTrilogy(chapter.id, save)}>{progress ? '继续 / 回看 →' : '开始 →'}</button>
                   {progress && (confirmReset === chapter.id
                     ? <button onClick={() => resetDlc(chapter.id)} className="px-3 py-2.5 rounded-lg bg-red-700/80 text-red-50 text-sm animate-pulse">确认重置</button>
