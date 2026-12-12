@@ -12,6 +12,18 @@ const save = state => JSON.parse(JSON.stringify(state))
 const park = (state, shift, id) => enterTrilogyNode(patchTrilogy(state, 'ch5', { shift, phase: 'story' }), CH5, id)
 const shop = state => trilogyShopItems(CH5, state).map(item => item.id)
 const read = (state, id) => trilogyStep(park(state, 4, id), CH5).text
+for (const [shift, hub] of [[0, 'c5_s1_hub'], [1, 'c5_s2_hub'], [2, 'c5_s3_hub'], [2, 'c5_s3_after_hub'], [3, 'c5_s4_hub'], [4, 'c5_s5_hub']]) {
+  const state = park({ ...start, ap: 0 }, shift, hub)
+  const options = trilogyStep(state, CH5).choices
+  assert.equal(options.filter(c => c.next === '@shop').length, 1)
+  assert.equal(options[0].next, '@shop')
+  assert.match(options[0].text, /小卖部/)
+  assert(condOk(state, options[0].cond) && !options[0].effect)
+  assert(!options.at(-1).next.startsWith('@') && condOk(state, options.at(-1).cond))
+  const coffee = save(trilogyBuy(state, CH5, 'coffee'))
+  assert.equal(trilogyProgress(coffee, 'ch5').stepId, hub)
+  assert.equal(coffee.ap, 1)
+}
 for (const [id, badge, window, echo, hint] of [
   ['c5_beef', 'c5_just_one', 2, 'c5_epi_after_0', /五片/],
   ['c5_fruit', 'c5_grapes', 4, 'c5_epi_2', /葡萄/],

@@ -310,7 +310,7 @@ export function TrilogyScreen({ state, chapter, update, onExit, renderText }: Pr
             onClick={event => choose(choices.length + giftItems.length, event.timeStamp)}>🌅 {chapter.id === 'ch4' ? '本段结束' : '本班结束'} · 结算 →</button>}
         </DialogueChoices>}
         {optionsVisible && choices.some(choice => !condOk(state, choice.cond)) && <small className="block mt-2 text-amber-200">行动力不足，可以先去小卖部喝杯咖啡。</small>}
-        {chapter.id !== 'ch3' && /hub$/.test(node) && done && <button className="mt-2 text-xs text-amber-200" onClick={e => { e.stopPropagation(); changeOverlay('shop') }}>🛒 去小卖部 · 咖啡可补行动力</button>}
+        {chapter.id === 'ch4' && /hub$/.test(node) && done && <button className="mt-2 text-xs text-amber-200" onClick={e => { e.stopPropagation(); changeOverlay('shop') }}>🛒 去小卖部 · 咖啡可补行动力</button>}
       </DialoguePanel>}
       {raw.tool && !checkin && <TrilogyLab state={state} chapter={chapter} tool={raw.tool} update={update} />}
       {raw.scan && p.scans?.[node] && <TrilogyScan key={`${p.runId}:${node}`} scan={raw.scan} node={node} startedAt={p.scans[node].startedAt}

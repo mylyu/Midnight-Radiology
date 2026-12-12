@@ -193,4 +193,18 @@
 .trilogy-choice-icon { flex: 0 0 1.75rem; width: 1.75rem; height: 1.75rem; display: inline-flex; align-items: center; justify-content: center;
   margin-top: -.1rem; border: 1px solid rgb(100 116 139 / .55); border-radius: .5rem; background: rgb(15 23 42 / .55); font-size: 1rem; line-height: 1; }
 .trilogy-choice-label { flex: 1; min-width: 0; }
+/* The PET breaks have no portraits or case images. Keep the shop and return trip in view. */
+[data-trilogy=ch5][data-trilogy-node$="_hub"] .choice-in { max-height: min(59dvh, calc(100dvh - var(--trilogy-header-height, 76px) - 10rem)); }
+@media (min-width: 560px) {
+  [data-trilogy=ch5][data-trilogy-node$="_hub"] .choice-in { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  [data-trilogy=ch5][data-trilogy-node$="_hub"] .choice-in button:last-child:nth-child(odd) { grid-column:1/-1; }
+}
+@media (max-height: 740px) and (orientation: portrait) {
+  [data-trilogy=ch5][data-trilogy-node$="_hub"] .dialog-box p { min-height:2rem !important; }
+  [data-trilogy=ch5][data-trilogy-node$="_hub"] .choice-in { gap:.35rem; }
+  [data-trilogy=ch5][data-trilogy-node$="_hub"] .choice-in button { padding:.45rem .5rem !important; font-size:.93rem !important; }
+}
+@media (max-height: 620px) and (orientation: landscape) {
+  [data-trilogy=ch5][data-trilogy-node$="_hub"] .choice-in { max-height: calc(100dvh - var(--trilogy-header-height, 76px) - 7rem); }
+}
 @media (max-width: 640px) { .trilogy-choice-icon { flex-basis: 1.6rem; width: 1.6rem; height: 1.6rem; font-size: .95rem; } }

@@ -30,6 +30,9 @@ function chain(prefix: string, lines: Line[], next: string, common: Partial<Tril
 function ask(id: string, text: string, choices: Choice[], patch: Partial<TrilogyStep> = {}) {
   steps[id] = scene('sys', text, { ...patch, choices })
 }
+function shopStop(action: string): Choice {
+  return { icon: '🛒', text: `**小卖部**：${action}`, next: '@shop' }
+}
 function detour(text: string, next: string, flag: string): Choice {
   const icon = text.startsWith('休息室') ? '☕' : text.startsWith('走廊') || text.startsWith('宿舍') ? '🚪' : '📁'
   return { icon, text, next, cond: { notFlag: flag, ap: 1 }, effect: { ap: -1 }, disabledReason: '行动力不足；可在小卖部喝咖啡，或继续值班。' }
@@ -107,6 +110,7 @@ chain('c5_s1', [
   ['sys', '药房来电。明早送药的车要晚到。宁宁把名单往你这边推了推，拿起电话挨个联系。', { sprite: portraits.ning }],
 ], 'c5_s1_hub', { bg: 'bg_pet_center' })
 ask('c5_s1_hub', '药房在核对明早能送到的活度。趁等电话的工夫，去哪儿转转？', [
+  shopStop('看看市院都卖些什么'),
   { icon: '📁', text: '资料间：看看交接资料', next: 'c5_s1_archive', cond: { notFlag: 'c5_archive_entered', ap: 1 }, effect: { ap: -1, flag: 'c5_archive_entered' }, disabledReason: '行动力不足；可以喝咖啡再来。' },
   { icon: '📁', text: '资料间：接着翻翻', next: 'c5_s1_archive', cond: { flag: 'c5_archive_entered', notFlag: 'c5_schedule_seen', notFlag2: 'c5_safety_seen' } },
   { icon: '📁', text: '资料间：还有一份安全说明', next: 'c5_s1_archive', cond: { flag: 'c5_schedule_seen', notFlag: 'c5_safety_seen' } },
@@ -191,9 +195,10 @@ chain('c5_s2_pre', [
   ['sys', '门轻轻合上了。回到控制台，顾老师把旁边那把椅子勾了过来。', { bg: 'bg_pet_control_day_v2' }],
 ], 'c5_s2_hub', { bg: 'bg_pet_center_day_v2' })
 ask('c5_s2_hub', '离叫老钱进机房还有一会儿。', [
-  detour('控制台旁：核对宁宁的外渗质控记录', 'c5_s2_leak_0', 'c5_leak_seen'),
+  shopStop('挑点吃的带去休息室'),
+  detour('控制台：核对外渗质控记录', 'c5_s2_leak_0', 'c5_leak_seen'),
   detour('休息室：帮顾老师找蓝盖饭盒', 'c5_s2_food_0', 'c5_s2_food_done'),
-  detour('资料角：看看老钱历年的复查日期', 'c5_s2_index_0', 'c5_s2_index_done'),
+  detour('资料角：查老钱历年复查日期', 'c5_s2_index_0', 'c5_s2_index_done'),
   { icon: '✉️', text: '用市院明信片，给老周写两句', next: 'c5_s2_postcard_0', cond: { item: 'c5_postcard', notFlag: 'c5_postcard_used' }, effect: { loseItem: 'c5_postcard', flag: 'c5_postcard_used' } },
   { icon: '▶️', text: '回控制台看探测环', next: 'c5_s2_pair_intro_0' },
 ], { bg: 'bg_pet_control_day_v2' })
@@ -272,6 +277,7 @@ chain('c5_s3', [
   ['sys', '顾老师笑了，把操作位让出来。“行。先拿这份侧面的数据试试，给你换一块准直器。”'],
 ], 'c5_s3_hub', { bg: 'cg_c5_spect_room' })
 ask('c5_s3_hub', '等工作站把质控记录调出来，先去哪儿？', [
+  shopStop('去买杯喝的'),
   detour('资料角：看看“母核”和“子核”那两张标签', 'c5_s3_number_0', 'c5_number_seen'),
   detour('休息室：套套宁宁的话', 'c5_s3_ning_0', 'c5_s3_ning_done'),
   { icon: '🖥️', text: '回工作站，试试准直器', next: 'c5_s3_collimator' },
@@ -332,6 +338,7 @@ chain('c5_r17_sales', [
 ], 'c5_r17_hangup', r17Room)
 steps.c5_r17_hangup = scene('sys', '通话结束。你把刚才听到的话记进情况说明，也写下小雷当年帮忙留回执的事。邮件下方还有两份同名附件。', { ...r17Room, next: 'c5_s3_after_hub' })
 ask('c5_s3_after_hub', '收班前还有一小段空档。', [
+  shopStop('下班前再逛逛'),
   detour('控制台：对照两份附件，追查当年的匿名短信', 'c5_s3_meeting_0', 'c5_sms_resolved'),
   { icon: '✉️', text: '用市院明信片，给老周写两句', next: 'c5_s3_postcard_0', cond: { item: 'c5_postcard', notFlag: 'c5_postcard_used' }, effect: { loseItem: 'c5_postcard', flag: 'c5_postcard_used' } },
   { icon: '🌙', text: '收好教具，下班', next: 'c5_s3_end' },
@@ -363,6 +370,7 @@ chain('c5_s4', [
 ], 'c5_s4_hub', { bg: 'bg_pet_center_day_v2' })
 steps.c5_xu_again = scene('sys', '你心里直嘀咕。怎么又是许师傅？我都跑到市院来进修了，居然还能跟他排上同一个班。', { bg: 'bg_pet_control_day_v2', communication: 'call', phone: portraits.xu, next: 'c5_s4_2' })
 ask('c5_s4_hub', '许师傅到了候诊区。前面还有一位，宁宁替你留了把椅子。', [
+  shopStop('逛逛文具架'),
   detour('休息室：宁宁拿来一张手绘路线', 'c5_s4_map_0', 'c5_s4_map_done'),
   detour('控制台：看看电脑自动圈的范围', 'c5_s4_ai_0', 'c5_ai_seen'),
   { icon: '🚪', text: '回候诊区，继续本次检查', next: 'c5_s4_clinical_0' },
@@ -443,6 +451,7 @@ chain('c5_s5', [
   ['sys', '顾老师把两段采集的起止时间调出来。两段一样长，收到的计数却差了一截。'],
 ], 'c5_s5_hub', { bg: 'bg_pet_control_day_v2' })
 ask('c5_s5_hub', '工作站正在调前几天的记录。趁这会儿，去哪儿走走？', [
+  shopStop('看看能带什么回县里'),
   detour('休息室：和顾老师整理转诊联系人', 'c5_s5_contacts_0', 'c5_contacts_done'),
   detour('走廊：哪儿响了两声？', 'c5_s5_buzzer_0', 'c5_buzzer_done'),
   { icon: '✉️', text: '用市院明信片，给老周写两句', next: 'c5_s5_postcard_0', cond: { item: 'c5_postcard', notFlag: 'c5_postcard_used' }, effect: { loseItem: 'c5_postcard', flag: 'c5_postcard_used' } },
