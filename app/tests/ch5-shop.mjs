@@ -12,7 +12,10 @@ const save = state => JSON.parse(JSON.stringify(state))
 const park = (state, shift, id) => enterTrilogyNode(patchTrilogy(state, 'ch5', { shift, phase: 'story' }), CH5, id)
 const shop = state => trilogyShopItems(CH5, state).map(item => item.id)
 const read = (state, id) => trilogyStep(park(state, 4, id), CH5).text
-for (const [shift, hub] of [[0, 'c5_s1_hub'], [1, 'c5_s2_hub'], [2, 'c5_s3_hub'], [2, 'c5_s3_after_hub'], [3, 'c5_s4_hub'], [4, 'c5_s5_hub']]) {
+for (const [shift, hub] of [
+  [0, 'c5_s1_hub'], [1, 'c5_s2_hub'], [2, 'c5_s3_hub'], [2, 'c5_s3_between_hub'],
+  [2, 'c5_s3_after_hub'], [3, 'c5_s4_hub'], [3, 'c5_s4_between_hub'], [4, 'c5_s5_hub'],
+]) {
   const state = park({ ...start, ap: 0 }, shift, hub)
   const options = trilogyStep(state, CH5).choices
   assert.equal(options.filter(c => c.next === '@shop').length, 1)
@@ -24,6 +27,35 @@ for (const [shift, hub] of [[0, 'c5_s1_hub'], [1, 'c5_s2_hub'], [2, 'c5_s3_hub']
   assert.equal(trilogyProgress(coffee, 'ch5').stepId, hub)
   assert.equal(coffee.ap, 1)
 }
+
+// A detour can be taken in either break. Save/reload each line, including the return.
+function take(state, target, destination) {
+  const at = () => trilogyProgress(state, 'ch5').stepId
+  const option = trilogyStep(state, CH5).choices.find(c => c.next === target)
+  assert(condOk(state, option.cond))
+  state = save(trilogyChoose(state, CH5, at(), option))
+  for (let i = 0; i < 7 && at() !== destination; i++) state = save(trilogyAdvance(state, CH5, at()))
+  assert.equal(at(), destination)
+  return state
+}
+for (const [shift, target] of [[2, 'c5_s3_number_0'], [3, 'c5_s4_map_0'], [3, 'c5_s4_ai_0']]) {
+  const early = `c5_s${shift + 1}_hub`, late = `c5_s${shift + 1}_between_hub`
+  for (const hub of [early, late]) {
+    const state = take(park(start, shift, hub), target, hub)
+    assert.equal(state.ap, start.ap - 1)
+    const later = park(state, shift, late)
+    assert(!trilogyStep(later, CH5).choices.some(c => c.next === target && condOk(later, c.cond)))
+  }
+}
+const third = park(start, 2, 'c5_s3_between_hub')
+const moved = take(third, 'c5_chairs_0', 'c5_s3_between_hub')
+assert.equal(moved.ap, third.ap)
+assert.match(read(moved, 'c5_s5_0'), /你和宁宁搬来/)
+assert.doesNotMatch(read(third, 'c5_s5_0'), /你和宁宁搬来/)
+const lateFruit = take(trilogyBuy(park(start, 3, 'c5_s4_between_hub'), CH5, 'c5_fruit'), 'c5_fruit_0', 'c5_s4_acquire')
+assert(lateFruit.badges.includes('c5_grapes') && !lateFruit.items.includes('c5_fruit'))
+assert(!trilogyProgress(lateFruit, 'ch5').visited.includes('c5_s4_hub'))
+
 for (const [id, badge, window, echo, hint] of [
   ['c5_beef', 'c5_just_one', 2, 'c5_epi_after_0', /五片/],
   ['c5_fruit', 'c5_grapes', 4, 'c5_epi_2', /葡萄/],

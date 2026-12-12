@@ -236,6 +236,12 @@ function walk(chapter, all) {
       'c5_heart_q', 'c5_heart_5', 'c5_heart_10', 'c5_coach_q', 'c5_r17_update',
       all ? 'c5_r17_reply_0' : 'c5_r17_list_0']
     assert.deepEqual(visited.filter(node => rounds.includes(node)), rounds, 'New cases and functional imaging in order')
+    for (const [before, rest, after] of [
+      ['c5_lin_q', 'c5_s2_hub', 'c5_s2_acquire'], ['c5_recon_10', 'c5_s3_between_hub', 'c5_rib_0'],
+      ['c5_jun_seat_3', 'c5_s4_between_hub', 'c5_s4_acquire'], ['c5_qin_leave', 'c5_s5_hub', 'c5_coach_0'],
+    ]) {
+      assert(visited.includes(before) && visited.indexOf(before) < visited.indexOf(rest) && visited.indexOf(rest) < visited.indexOf(after), rest)
+    }
     assert.equal(visited.includes(all ? 'c5_r17_list_0' : 'c5_r17_reply_0'), false)
     assert.equal(visited.includes('c5_epi_after_2'), false, 'Do not repeat the old audit epilogue')
     assert.equal(!!s.flags.c5_source_checked, all, 'The conference alone does not read the attachments')
