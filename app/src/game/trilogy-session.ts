@@ -3,6 +3,7 @@ import { SHOP_ITEMS } from './data'
 import type { Choice, GameState } from './types'
 import type { TrilogyChapter, TrilogyId, TrilogyProgress, TrilogyStep } from './trilogy-types'
 import { TRILOGY_LEGACY_QUIZ } from './trilogy-quiz-legacy'
+import { hash } from './trilogy-order'
 import { toolReady, trilogyToolDefaults } from './trilogy-tool-defaults'
 
 export const trilogyProgress = (s: GameState, id: TrilogyId) => s.dlc?.[id]?.chapter
@@ -10,11 +11,6 @@ const snapshot = (s: GameState) => ({ gold: s.gold, skill: s.skill, heart: s.hea
 export function patchTrilogy(s: GameState, id: TrilogyId, patch: Partial<TrilogyProgress>): GameState {
   const p = trilogyProgress(s, id)
   return p ? { ...s, dlc: { ...s.dlc, [id]: { ...s.dlc?.[id], chapter: { ...p, ...patch } } } } : s
-}
-function hash(seed: number, text: string): number {
-  let value = seed >>> 0
-  for (const c of text) value = Math.imul(value ^ c.charCodeAt(0), 16777619) >>> 0
-  return value
 }
 export function trilogyStep(s: GameState, chapter: TrilogyChapter): TrilogyStep {
   const p = trilogyProgress(s, chapter.id)

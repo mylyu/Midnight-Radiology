@@ -52,7 +52,7 @@ import { DialogueStage, DialogueShade, DialogueHeader, DialoguePortrait, Dialogu
 import { FullscreenBtn } from './components/FullscreenButton'
 import { enterFullscreenLandscape } from './lib/fullscreen'
 import { DIALOGUE_CHARACTER_MS, DIALOGUE_CHOICE_BUFFER_MS, waitForDialogueChoices } from './game/dialogue-timing'
-import type { TrilogyId } from './game/trilogy-types'
+import type { TrilogyChapter, TrilogyId } from './game/trilogy-types'
 import { trilogyVisibleChanges } from './game/trilogy-feedback'
 import { initializeTrilogy, resetTrilogy } from './game/trilogy-session'
 import { isTrilogyPlayable } from './game/chapter-availability'
@@ -70,6 +70,13 @@ type Screen = 'title' | 'select' | 'checkin' | 'night' | 'day' | 'badges' | 'qui
 
 const IMG = imageAsset
 const LAST_NIGHT = NIGHTS.length
+
+// A hall reset keeps the main save seed. Give a new fifth-chapter run its own
+// id just like an in-chapter replay, but never reshuffle an existing save.
+function openTrilogy(state: GameState, chapter: TrilogyChapter) {
+  const runId = chapter.id === 'ch5' && !state.dlc?.ch5?.chapter ? `ch5-${Date.now()}` : undefined
+  return initializeTrilogy(state, chapter, runId)
+}
 
 export default function App() {
   // 移动端 100vh 陷阱根治：实测 window.innerHeight 写入 --apph，地址栏伸缩/旋转/键盘弹出都实时跟随
@@ -125,7 +132,7 @@ export default function App() {
           if (epoch !== routeEpoch.current || window.location.hash !== h) return
           requestEntry(trilogyRoute, extras, () => {
           if (epoch !== routeEpoch.current || window.location.hash !== h) return
-          const next = initializeTrilogy(s, getTrilogy(trilogyRoute)); saveState(next); setState(next)
+          const next = openTrilogy(s, getTrilogy(trilogyRoute)); saveState(next); setState(next)
           setTrilogyId(trilogyRoute); setScreen('trilogy'); setBooted(true)
         })}).catch(() => { if (epoch === routeEpoch.current) requestEntry('shell', extras, () => { setState(s); setScreen('dlcHall'); setBooted(true) }, true) })
         return
@@ -212,7 +219,7 @@ export default function App() {
       if (epoch !== routeEpoch.current) return
       requestEntry(id, chapterSaveAssets(s), () => {
       if (epoch !== routeEpoch.current) return
-      const next = initializeTrilogy(s, getTrilogy(id)); saveState(next); setState(next)
+      const next = openTrilogy(s, getTrilogy(id)); saveState(next); setState(next)
       setTrilogyId(id); window.history.replaceState(null, '', `#/${id}`); setScreen('trilogy')
     })}).catch(() => { if (epoch === routeEpoch.current) window.alert('章节运行时未能载入，请检查网络后再试。进度没有改变。') })
   }

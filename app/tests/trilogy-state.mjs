@@ -293,9 +293,29 @@ function petCallbacks() {
   assert.match(at(start, 'c5_qian_pickup_1').text, /孕妇/)
   assert.match(at(start, 'c5_qian_pickup_3').text, /人多/)
   assert.match(at(start, 'c5_heart_5').text, /SPECT.*便宜/)
-  for (const [question, target] of [['c5_heel_q', 'c5_heel_located'], ['c5_coach_q', 'c5_coach_found'],
-    ['c5_lin_q', 'c5_lin_bladder'], ['c5_jun_q', 'c5_jun_diff'],
-    ['c5_s4_read_q', 'c5_xu_left'], ['c5_heart_q', 'c5_heart_reversible']]) {
+  const readings = [
+    ['c5_lin_q', 'c5_lin_bladder'], ['c5_heel_q', 'c5_heel_located'],
+    ['c5_jun_q', 'c5_jun_diff'], ['c5_s4_read_q', 'c5_xu_left'],
+    ['c5_heart_q', 'c5_heart_reversible'], ['c5_coach_q', 'c5_coach_found'],
+  ]
+  const patterns = new Set()
+  for (let i = 0; i < 64; i++) {
+    const run = restartTrilogy(start, ch, 'case-run-' + i)
+    const positions = readings.map(([id, target]) => {
+      const saved = enterTrilogyNode(run, ch, id)
+      const options = trilogyStep(saved, ch).choices
+      const resumed = initializeTrilogy(clone(saved), ch, 'ignored-on-resume')
+      assert.deepEqual(trilogyStep(resumed, ch).choices, options, 'Same readings after restoring ' + id)
+      return options.findIndex(c => c.next === target)
+    })
+    assert.equal(positions.filter(n => n === 0).length, 3)
+    assert.equal(positions.filter(n => n === 1).length, 3)
+    assert.doesNotMatch(positions.join(''), /000|111|010101|101010/)
+    patterns.add(positions.join(''))
+  }
+  assert(patterns.size >= 6, 'Story replays vary the order of correct choices')
+  for (const i of readings.keys()) assert.equal(new Set([...patterns].map(p => p[i])).size, 2)
+  for (const [question, target] of readings) {
     const entry = enterTrilogyNode(clone(start), ch, question)
     const step = trilogyStep(entry, ch)
     assert(step.image && step.choices.some(c => c.next === target))

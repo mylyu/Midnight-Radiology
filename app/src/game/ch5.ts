@@ -1,5 +1,6 @@
 import type { GameState, Choice } from './types'
 import type { TrilogyChapter, TrilogyStep } from './trilogy-types'
+import { hash } from './trilogy-order'
 
 /* 第五章 · 微光。五次跟班沿核医学物理→γ相机/SPECT→PET→计数与重建推进。
  * 人物旧线在可选空档收束；临床不确定仍由医师处理。
@@ -728,7 +729,7 @@ chain('c5_heel', [
 ], 'c5_heel_q', { bg: 'bg_pet_center_day_v2' })
 ask('c5_heel_q', '“她说一穿新鞋就疼。看看右边，那团最亮的落在哪儿？”', [
   { icon: '🔍', text: '靠下，鞋后帮碰到的地方', next: 'c5_heel_located' },
-  { icon: '👟', text: '靠上，脚背那一带', next: 'c5_heel_compare' },
+  { icon: '🔍', text: '靠上，脚背那一带', next: 'c5_heel_compare' },
 ], { ...heel, sprite: portraits.gu, bg: 'cg_c5_spect_room' })
 steps.c5_heel_located = scene('gu', '对，下面那团白亮的，正好在**跟腱连着跟骨**的地方。', { ...heel, effect: { skill: 1 }, next: 'c5_recon_0' })
 steps.c5_heel_compare = scene('gu', '上面那块也偏红。再找找中间那张最黑的一团，移到右图，在下面，紧贴着**跟骨**。', { ...heel, next: 'c5_recon_0' })
@@ -947,7 +948,32 @@ function petShopEcho(id: string, step: TrilogyStep, state: GameState): TrilogySt
     return { ...step, text: '哎，饭盒！顾老师给你装了五片酱牛肉，非叫我看着你点清楚。你俩谁欠谁钱啊？' }
 }
 
+// Keep the six scored readings balanced in story order. Each pattern and its
+// inverse avoid both three identical positions in a row and strict alternation.
+const readings = ['c5_lin_q', 'c5_heel_q', 'c5_jun_q', 'c5_s4_read_q', 'c5_heart_q', 'c5_coach_q']
+const layouts = ['001011', '001101', '010011', '010110', '011001', '011010']
+function readingChoices(id: string, choices: Choice[], state: GameState): Choice[] {
+  const index = readings.indexOf(id)
+  const run = state.dlc?.ch5?.chapter?.runId ?? 'ch5'
+  if (index >= 0) {
+    const draw = Math.floor(hash(state.seed, run + ':case-order') / 0x100000000 * layouts.length * 2)
+    const layout = layouts[Math.floor(draw / 2)]
+    const position = Number(layout[index]) ^ (draw & 1)
+    const correct = choices.findIndex(choice => steps[choice.next]?.effect?.skill === 1)
+    return correct === position ? choices : [...choices].reverse()
+  }
+  // The two unscored observations can vary too. Locations and actions stay put.
+  if (id === 'c5_s1_order_q' || id === 'c5_s2_image_q') {
+    return hash(state.seed, run + ':' + id) >= 0x80000000 ? [...choices].reverse() : choices
+  }
+  return choices
+}
+
 function adapt(id: string, step: TrilogyStep, state: GameState): TrilogyStep {
+  if (step.choices?.length === 2) {
+    const choices = readingChoices(id, step.choices, state)
+    if (choices !== step.choices) return { ...step, choices }
+  }
   const shopEcho = petShopEcho(id, step, state)
   if (shopEcho) return shopEcho
   const f = state.flags
