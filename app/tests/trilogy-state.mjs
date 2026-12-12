@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { TRILOGY } from '../src/game/trilogy-registry.ts'
+import { ownedTrilogyHistory } from '../src/game/trilogy-collections.ts'
 import { petActions, trilogyToolDefaults } from '../src/game/trilogy-tool-defaults.ts'
 import { condOk } from '../src/game/store.ts'
 import { initializeTrilogy, resetTrilogy, restartTrilogy, enterTrilogyNode, trilogyProgress, trilogyStep,
@@ -246,6 +247,11 @@ function walk(chapter, all) {
     assert.equal(visited.includes('c5_epi_after_2'), false, 'Do not repeat the old audit epilogue')
     assert.equal(!!s.flags.c5_source_checked, all, 'The conference alone does not read the attachments')
     assert.equal(s.badges.includes('c5_old_message'), all, 'Anonymous message reward stays optional')
+    const storyBadges = ['c5_handover', 'c5_followup', 'c5_two_pockets', 'c5_next_shift']
+    const earned = s.badges.filter(id => id.startsWith('c5_'))
+    assert.deepEqual(earned.filter(id => storyBadges.includes(id)), storyBadges)
+    if (!all) assert.deepEqual(earned, storyBadges, 'Just four milestones on the direct route')
+    assert(!earned.some(id => chapter.legacyBadges[id]), 'No completion awards from compulsory labs')
     assert.deepEqual(tools.map(node => chapter.steps[node].tool.task), ['decay', 'coincidence', 'fusion', 'collimator', 'spect', 'counting'])
     const lesson = all ? 'c5_county_counts' : 'c5_county_angles'
     const start = visited.indexOf(lesson)
@@ -256,6 +262,7 @@ function walk(chapter, all) {
   equalState(issueTrilogyCertificate(s, chapter, ' ', 'ID'), s, 'Blank identity cannot issue certificate')
   s = issueTrilogyCertificate(s, chapter, ' 测试同学 ', ' TEST-20261010 ')
   const certificate = trilogyProgress(s, chapter.id).certificate
+  if (chapter.id === 'ch5') assert.equal(certificate.badgeCount, s.badges.filter(id => id.startsWith('c5_')).length)
   assert.equal(certificate.name, '测试同学'); assert.equal(certificate.studentId, 'TEST-20261010')
   assert.equal(certificate.code, trilogyCredential(chapter.id, certificate))
   equalState(issueTrilogyCertificate(clone(s), chapter, '别的名字', 'OTHER'), s, 'Issued snapshot cannot be overwritten')
@@ -285,6 +292,33 @@ function petCallbacks() {
   const ch = TRILOGY.ch5
   const start = initializeTrilogy(base(), ch, 'callbacks')
   const at = (state, node) => trilogyStep(enterTrilogyNode(clone(state), ch, node), ch)
+  const retired = Object.keys(ch.legacyBadges)
+  assert.equal(retired.length, 5)
+  assert.equal(ownedTrilogyHistory(ch, start).badges.length, 0)
+  const veteran = { ...start, badges: [...start.badges, ...retired] }
+  assert.deepEqual(ownedTrilogyHistory(ch, veteran).badges.map(([id]) => id), retired)
+  for (const id of retired) assert(!ch.badges[id])
+  assert.equal(ch.steps.c5_done.effect.badge, undefined)
+  const chair = enterTrilogyNode(start, ch, 'c5_epi_after_12')
+  assert(chair.badges.includes('c5_next_shift'))
+  const oldChair = { ...chair, flags: { c5_seed_sown: true }, badges: start.badges }
+  assert(enterTrilogyNode(oldChair, ch, 'c5_done').badges.includes('c5_next_shift'))
+  for (const [node, badge, flags] of [
+    ['c5_s2_food_1', 'c5_cabinet', ['c5_s1_ning_done']],
+    ['c5_s2_index_2', 'c5_ticket', ['c5_qian_sorted']],
+    ['c5_s3_number_2', 'c5_refill', ['c5_schedule_seen']],
+    ['c5_s4_map_2', 'c5_blue_chairs', ['c5_s1_hall_done', 'c5_chairs_moved']],
+  ]) {
+    assert(ch.badges[badge].hint)
+    const unlocked = Object.fromEntries(flags.map(flag => [flag, true]))
+    for (const skip of flags) {
+      const missing = { ...veteran, flags: { ...unlocked, [skip]: false } }
+      assert(!enterTrilogyNode(missing, ch, node).badges.includes(badge), badge + ' needs ' + skip)
+    }
+    const earned = enterTrilogyNode({ ...start, flags: unlocked }, ch, node)
+    assert.deepEqual(earned.badges, [...start.badges, badge])
+    equalState(enterTrilogyNode(clone(earned), ch, node), earned, 'No duplicate hidden badge')
+  }
   assert.equal(at(start, 'c5_qian_home').speaker, 'qian')
   const promised = enterTrilogyNode(clone(start), ch, 'c5_qian_promise_1')
   assert.equal(at(promised, 'c5_qian_home').speaker, 'me')

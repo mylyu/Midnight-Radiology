@@ -94,7 +94,7 @@ export interface TrilogyChapter {
   steps: Record<string, TrilogyStep>
   afterQuiz: string
   characters: Record<string, { name: string; color: string; sprite?: string }>
-  badges: Record<string, { name: string; icon: string; desc: string }>
+  badges: Record<string, { name: string; icon: string; desc: string; hint?: string }>
   cards: Record<string, TrilogyCard>
   /** Retired rewards stay visible only to players who already earned them. */
   legacyBadges?: TrilogyChapter['badges']

@@ -144,7 +144,7 @@ chain('c5_s1_order', [
   ['gu', '拿这瓶**氟-18**试试。把钟往后拨一百一十分钟。', { card: 'c5_half_life' }],
 ], 'c5_s1_decay', { bg: 'bg_pet_control' })
 steps.c5_s1_decay = scene('gu', '这瓶药晚到一会儿，会少多少？', { bg: 'bg_pet_control', tool: { kind: 'pet', task: 'decay', title: '这一份药，还剩多少？', prompt: '点 110 分钟，或拖动时间滑块看看活度变化。', help: '氟-18每过约110分钟，活度减半。220分钟后约剩四分之一。', next: 'c5_s1_decay_done' } })
-steps.c5_s1_decay_done = scene('ning', '过了一个**半衰期**剩一半，再过一个就剩四分之一了。还好问了一句，药房说按新时间重新配。', { bg: 'bg_pet_control', effect: { skill: 1, badge: 'c5_clock', flag: 'c5_decay_done' }, next: 'c5_s1_order_q' })
+steps.c5_s1_decay_done = scene('ning', '过了一个**半衰期**剩一半，再过一个就剩四分之一了。还好问了一句，药房说按新时间重新配。', { bg: 'bg_pet_control', effect: { skill: 1, flag: 'c5_decay_done' }, next: 'c5_s1_order_q' })
 ask('c5_s1_order_q', '顾老师在纸上写了个“½”。“活度剩一半，机子上数到的也刚好少一半？”', [
   { icon: '💬', text: '「得看探头摆在哪儿，还得看数了多久。」', next: 'c5_s1_order_safe' },
   { icon: '💬', text: '「药的活度减半，机器数到的肯定也减半。」', next: 'c5_s1_order_help' },
@@ -216,7 +216,7 @@ chain('c5_s2_pair_intro', [
   ['ning', '你们慢慢猜。我去看看钱叔睡着没，他刚才还在拿手指头比画。'],
 ], 'c5_s2_coincidence', { bg: 'bg_pet_control_day_v2' })
 steps.c5_s2_coincidence = scene('gu', '试试环上这两个探测器。', { bg: 'bg_pet_control_day_v2', tool: { kind: 'pet', task: 'coincidence', title: '这两盏灯，算一对吗？', prompt: '在环上各点一次 A、B，看看能不能连成一条线。', help: '同次湮灭、两颗光子都没转向时，这条线才对得上。把时间窗收窄，有些隔太久的信号就配不上了。', next: 'c5_s2_pair_done' } })
-steps.c5_s2_pair_done = scene('gu', '就算配上了，光凭这一对也只画得出一条**响应线**。你想想，这条线一定画得准吗？', { bg: 'bg_pet_control_day_v2', card: 'c5_coincidence', effect: { skill: 1, badge: 'c5_pair_line', flag: 'c5_pair_seen' }, next: 'c5_s2_acquire' })
+steps.c5_s2_pair_done = scene('gu', '就算配上了，光凭这一对也只画得出一条**响应线**。你想想，这条线一定画得准吗？', { bg: 'bg_pet_control_day_v2', card: 'c5_coincidence', effect: { skill: 1, flag: 'c5_pair_seen' }, next: 'c5_s2_acquire' })
 chain('c5_s2_food', [
   ['gu', '你来的时候，冰箱上层有个蓝盖饭盒吗？我记得今天带了。', { giftTo: 'gu' }],
   ['ning', '您闺女刚给护士站打了个电话。她说，爸爸，今天的饭还在玄关。'],
@@ -234,7 +234,7 @@ chain('c5_s2_scan', [
   ['gu', '那把**同一层CT**调出来。两次采集赶上他吸气、呼气，膈肌的位置可能差一截。', { image: 'pet_fusion_ct', imageLabel: '老钱｜同次 CT' }],
 ], 'c5_s2_fusion', { bg: 'bg_pet_control_day_v2' })
 steps.c5_s2_fusion = scene('gu', '盯着胸腹交界，把叠层挪一点。', { bg: 'bg_pet_control_day_v2', tool: { kind: 'pet', task: 'fusion', title: '亮点挨着哪儿？', prompt: '拖动图像试试错位，或分别看看 PET 和 CT。', image: 'pet_fusion', reference: 'pet_fusion_ct', images: { 融合: 'pet_lung' }, help: '拿CT的轮廓当参照。叠层一错位，同一处摄取就可能被看成落在另一边。', next: 'c5_s2_fusion_done' } })
-steps.c5_s2_fusion_done = scene('gu', '再看钱叔这张原图。亮点挨着膈面，我还要翻几层，看看它跟哪边连着。', { bg: 'bg_pet_control_day_v2', image: 'pet_lung', card: 'c5_fusion', effect: { skill: 1, badge: 'c5_same_place', flag: 'c5_fusion_done' }, next: 'c5_s2_image_q' })
+steps.c5_s2_fusion_done = scene('gu', '再看钱叔这张原图。亮点挨着膈面，我还要翻几层，看看它跟哪边连着。', { bg: 'bg_pet_control_day_v2', image: 'pet_lung', card: 'c5_fusion', effect: { skill: 1, flag: 'c5_fusion_done' }, next: 'c5_s2_image_q' })
 ask('c5_s2_image_q', '顾老师停在那一层。“你先看见什么？”', [
   { icon: '🗂️', text: '「肺底这点亮。去年的片子上有吗？」', next: 'c5_s2_context' },
   { icon: '💬', text: '「可心脏那一大片，比它还亮。」', next: 'c5_s2_bright' },
@@ -307,7 +307,7 @@ chain('c5_s3_spect_intro', [
   ['sys', '顾老师调回最早那张正面投影。你把手搭上鼠标。', { nuclearFigure: 'front' }],
 ], 'c5_s3_spect', { bg: 'cg_c5_spect_room' })
 steps.c5_s3_spect = scene('gu', '你想转到哪一面看？', { bg: 'cg_c5_spect_room', tool: { kind: 'pet', task: 'spect', title: '这一团能分开吗？', prompt: '换成 16 个方向或 64 个方向，找出重叠的亮点。', help: '各角度量到的投影排成正弦图，再用滤波反投影重建同一模体。', next: 'c5_s3_spect_done' } })
-steps.c5_s3_spect_done = scene('me', '真有两处！从正面看，前后两处正好叠在一起。', { bg: 'cg_c5_spect_room', card: 'c5_spect', effect: { skill: 1, badge: 'c5_projection_turn', flag: 'c5_spect_seen' }, next: 'c5_s3_late_0' })
+steps.c5_s3_spect_done = scene('me', '真有两处！从正面看，前后两处正好叠在一起。', { bg: 'cg_c5_spect_room', card: 'c5_spect', effect: { skill: 1, flag: 'c5_spect_seen' }, next: 'c5_s3_late_0' })
 chain('c5_s3_late', [
   ['ning', '你答完啦？我当年说的是“先把屏幕擦擦”。后来他桌上就多了这块布。'],
   ['sys', '候诊区渐渐空了。吃完晚饭，县院核查组发来了**拾帧影像**的训练清单。第一批，**R-17**。后面还附着一张肺结节筛查软件的报价单，抬头竟是你们县院。', { bg: 'bg_pet_control' }],
@@ -436,7 +436,7 @@ chain('c5_s4_wait', [
   ['xu', '你们这儿九点，六点四十那班就够了。'],
   ['me', '那就六点四十？'],
   ['xu', '……我还是买六点二十的吧。'],
-  ['sys', '电梯到了。许建平把票订好，朝你晃了晃手机。', { sprite: portraits.xu, effect: { badge: 'c5_two_pockets', flag: 'c5_xu_exam_done' } }],
+  ['sys', '电梯到了。许建平把票订好，朝你晃了晃手机。', { sprite: portraits.xu, effect: { flag: 'c5_xu_exam_done', badge: 'c5_two_pockets' } }],
 ], 'c5_s4_archive_q', { bg: 'bg_pet_center' })
 ask('c5_s4_archive_q', '电梯门开了，许建平却没进去。他从片袋里摸出半张折得发白的纸。“你还有两分钟吗？”', [
   { icon: '📁', text: '替他看看那张取件通知', next: 'c5_s4_father_0', cond: { notFlag: 'c5_father_applied' } },
@@ -481,7 +481,7 @@ chain('c5_s5_noise', [
   ['gu', '把后面那段也加进来。别眨眼，看它还在不在原来那儿。'],
 ], 'c5_s5_counting', { bg: 'bg_pet_control_day_v2' })
 steps.c5_s5_counting = scene('gu', '这小亮点，下一段还有吗？', { bg: 'bg_pet_control_day_v2', tool: { kind: 'pet', task: 'counting', title: '真有第三个吗？', prompt: '再收几段计数，也可以一次连收到第 20 段。', help: '每段都有泊松计数涨落。有效事件积得越多，相对涨落通常越小，两处目标更容易辨认。', next: 'c5_s5_counting_done' } })
-steps.c5_s5_counting_done = scene('me', '中间那两处还在，右边这一小撮淡下去了。原来是**计数涨落**，差点儿就上您的当了。', { bg: 'bg_pet_control_day_v2', card: 'c5_counting', effect: { skill: 1, badge: 'c5_counted_source', flag: 'c5_counting_seen' }, next: 'c5_s5_qian_0' })
+steps.c5_s5_counting_done = scene('me', '中间那两处还在，右边这一小撮淡下去了。原来是**计数涨落**，差点儿就上您的当了。', { bg: 'bg_pet_control_day_v2', card: 'c5_counting', effect: { skill: 1, flag: 'c5_counting_seen' }, next: 'c5_s5_qian_0' })
 chain('c5_s5_dusk', [
   ['sys', '窗外天色暗下来，县里发来下周排班表。你名字后面多了一行小字。“带新同事，第一夜。”'],
   ['gu', '哎哟，要带人了。刚才那两份演示挑一个，给你拷走。'],
@@ -567,7 +567,7 @@ chain('c5_epi_after', [
   ['zhou', '早关了。现在五点二十九就醒了。', { communication: 'call', phone: portraits.zhou, sprite: '' }],
   ['me', '……您那头怎么这么热闹？', { communication: 'call', phone: portraits.zhou, sprite: '' }],
   ['zhou', '学生搬椅子呢。有个小伙子在门口站了半天，问能不能凑近点儿看。哎，你今晚也带人吧？', { communication: 'call', phone: portraits.zhou, sprite: '' }],
-  ['sys', '电话挂了。门口也站着一个，手里攥着一张空白交班表。你把门后的椅子拉到自己旁边。', { bg: 'bg_ctcontrol_ready', sprite: portraits.trainee }],
+  ['sys', '电话挂了。门口也站着一个，手里攥着一张空白交班表。你把门后的椅子拉到自己旁边。', { bg: 'bg_ctcontrol_ready', sprite: portraits.trainee, effect: { badge: 'c5_next_shift' } }],
   ['trainee', '我能坐这儿吗？刚才在门口看了半天，您屏幕上那一团是什么？'],
 ], 'c5_epi_teach_q', { bg: 'bg_pet_center_day_v2' })
 ask('c5_epi_teach_q', '你把带回的模体演示打开，给新人让出鼠标。', [
@@ -585,26 +585,33 @@ steps.c5_county_seed_time = scene('sys', '几周后的清晨，阳光刚照上�
 steps.c5_county_seed_text = scene('qian', '我这边出了三棵，你那儿呢？', { bg: 'ch2_bg_breakroom_day', communication: 'sms', phone: portraits.qian, sprite: '', next: 'c5_county_sprout' })
 steps.c5_county_sprout = scene('sys', '你在回复框里敲了个“1”。正要发，旁边伸过来一根手指，点了点靠右的那撮土。', { bg: 'ch2_bg_breakroom_day', image: 'cg_c5_seed_sprout_plain', imageLabel: '县院窗台｜菜种冒出新芽', closeup: true, cameraMotion: 'push', next: 'c5_county_look_again' })
 steps.c5_county_look_again = scene('trainee', '老师，您再数一遍。', { bg: 'ch2_bg_breakroom_day', sprite: '', image: 'cg_c5_seed_sprout_plain', imageLabel: '县院窗台｜菜种冒出新芽', closeup: true, cameraMotion: 'settle', next: 'c5_done' })
-steps.c5_done = scene('sys', '第五章·微光，完', { bg: 'ch2_bg_breakroom_day', image: 'cg_c5_seed_sprout_plain', imageLabel: '县院窗台｜菜种冒出新芽', closeup: true, cameraMotion: 'settle', effect: { flag: 'c5_done', badge: 'c5_next_shift' }, end: true })
+steps.c5_done = scene('sys', '第五章·微光，完', { bg: 'ch2_bg_breakroom_day', image: 'cg_c5_seed_sprout_plain', imageLabel: '县院窗台｜菜种冒出新芽', closeup: true, cameraMotion: 'settle', effect: { flag: 'c5_done' }, end: true })
 
-const badges: TrilogyChapter['badges'] = {
-  c5_handover: { name: '钥匙交回', icon: '🗝️', desc: '见证老周正式离岗，收好交接便笺' },
+// Former lab completion badges remain visible only to players who earned them.
+const legacyBadges: TrilogyChapter['badges'] = {
   c5_clock: { name: '赶不上钟的药', icon: '⌛', desc: '拨动时钟，替宁宁算了算还剩多少活度' },
-  c5_true_record: { name: '原记录也留着', icon: '📝', desc: '保留外渗原记录与补充说明' },
   c5_same_place: { name: '同一个位置', icon: '🧩', desc: '完成PET/CT融合位置观察' },
-  c5_followup: { name: '下一步找谁', icon: '📞', desc: '把老钱的后续联系安排交到手里' },
-  c5_source: { name: '凭编号说话', icon: '🔎', desc: '主动核对数据来源、编号和授权用途' },
-  c5_old_message: { name: '来信的人', icon: '✉️', desc: '经核验确认匿名提醒的发信人' },
-  c5_two_pockets: { name: '两种信息', icon: '🧩', desc: '完成许建平本次检查，区分摄取与结构信息' },
-  c5_sound_source: { name: '提示从哪儿来', icon: '🔔', desc: '和宁宁找到了走廊里响个不停的定时器' },
-  c5_connection: { name: '能接上人', icon: '🤝', desc: '给转诊联系单添上两边的直拨号码' },
-  c5_found_name: { name: '片上有名字', icon: '🎞️', desc: '陪许建平拆开那封迟到的信' },
-  c5_next_shift: { name: '下一位夜班', icon: '🌙', desc: '回到县院，第一次给新人拉开椅子' },
-  c5_postcard_reply: { name: '邮票贴哪儿', icon: '📮', desc: '用市院明信片给老周写信，收到他的菜单追问' },
-  c5_window_seed: { name: '带回去种', icon: '🌱', desc: '准备育苗小盆，向老钱问清菜种怎么种' },
   c5_pair_line: { name: '先是一条线', icon: '↔️', desc: '观察时间窗与符合配对怎样产生响应线' },
   c5_projection_turn: { name: '转过去才分开', icon: '🔄', desc: '用同一模体追踪SPECT多角度投影、正弦图与断层' },
   c5_counted_source: { name: '同样也会抖', icon: '📊', desc: '累计同一发射分布，观察计数涨落与重建噪声' },
+}
+const badges: TrilogyChapter['badges'] = {
+  c5_handover: { name: '钥匙交回', icon: '🗝️', desc: '老周交回钥匙，你收好了他的便笺', hint: '第一班 · 县院交班' },
+  c5_followup: { name: '下一步找谁', icon: '📞', desc: '帮钱叔把复查电话放在一找就能找到的地方', hint: '第二班 · 老钱的片袋' },
+  c5_two_pockets: { name: '六点二十那班', icon: '🚌', desc: '许师傅存好复诊时间，提前买好了下一趟的票', hint: '第四班 · 许师傅的归程' },
+  c5_next_shift: { name: '往里坐', icon: '🌙', desc: '回到县院，第一次给新人拉开椅子', hint: '回县后的第一个夜班' },
+  c5_true_record: { name: '原记录也留着', icon: '📝', desc: '保留外渗原记录与补充说明', hint: '第二班 · 控制台的记录本' },
+  c5_source: { name: '凭编号说话', icon: '🔎', desc: '主动核对数据来源、编号和授权用途', hint: '第三班 · 下班前的附件' },
+  c5_old_message: { name: '来信的人', icon: '✉️', desc: '经核验确认匿名提醒的发信人', hint: '第三班 · 问问电话那头的人' },
+  c5_sound_source: { name: '提示从哪儿来', icon: '🔔', desc: '和宁宁找到了走廊里响个不停的定时器', hint: '第五班 · 走廊里听一听' },
+  c5_connection: { name: '能接上人', icon: '🤝', desc: '给转诊联系单添上两边的直拨号码', hint: '第五班 · 顾老师的电话簿' },
+  c5_found_name: { name: '片上有名字', icon: '🎞️', desc: '陪许建平拆开那封迟到的信', hint: '许师傅有件事一直没敢办' },
+  c5_postcard_reply: { name: '邮票贴哪儿', icon: '📮', desc: '用市院明信片给老周写信，收到他的菜单追问', hint: '文具架上有张银杏叶' },
+  c5_window_seed: { name: '带回去种', icon: '🌱', desc: '准备育苗小盆，向老钱问清菜种怎么种', hint: '回县前，问问钱叔' },
+  c5_cabinet: { name: '左边第二扇', icon: '🗄️', desc: '认出两家医院的同款柜子，又替顾老师找了一回午饭', hint: '头两班都去休息室看看' },
+  c5_ticket: { name: '别买六点那班', icon: '🎫', desc: '替老钱按年份理片，在资料角找到了橡皮筋下的旧车票', hint: '钱叔的片子得按年理' },
+  c5_refill: { name: '又有一瓶？', icon: '🧪', desc: '从氟-18的配送表追到发生器上那两张标签', hint: '先看送药的时间，再找两张标签' },
+  c5_blue_chairs: { name: '蓝椅子往左', icon: '🪑', desc: '替拖箱子的姑娘带过路，挪过椅子，又帮宁宁改了路线图', hint: '从拖箱子的声音开始，留心蓝椅子' },
 }
 const cards: TrilogyChapter['cards'] = {
   c5_timing: { title: '一份药的三个时间', body: '校准、注射、采集是不同时间点。记录实际发生时间，才能核对衰变与定量信息。' },
@@ -911,7 +918,7 @@ function installPetShopStories(nodes: TrilogyChapter['steps'], awards: TrilogyCh
     icon: '🥫', text: '休息室：打开那罐酱牛肉', next: 'c5_beef_0',
     cond: { item: 'c5_beef', notFlag: 'c5_beef_used' }, effect: { loseItem: 'c5_beef', flag: 'c5_beef_used' },
   })
-  awards.c5_just_one = { icon: '🥢', name: '就借一片', desc: '帮顾老师数清楚那一筷子到底夹了几片' }
+  awards.c5_just_one = { icon: '🥢', name: '就借一片', desc: '帮顾老师数清楚那一筷子到底夹了几片', hint: '休息室里别开罐头' }
   chain('c5_beef', [
     ['sys', '拉环刚一响，旁边就伸过来一双筷子。', { sprite: cast.gu }],
     ['gu', '借我一片。'],
@@ -927,7 +934,7 @@ function installPetShopStories(nodes: TrilogyChapter['steps'], awards: TrilogyCh
   }
   nodes.c5_s4_hub.choices!.splice(-1, 0, sticker)
   nodes.c5_s4_between_hub.choices!.splice(-1, 0, { ...sticker, text: '带上水果贴，接许师傅进机房' })
-  awards.c5_grapes = { icon: '🍇', name: '这一袋，葡萄', desc: '和许师傅约好下回认哪只片袋' }
+  awards.c5_grapes = { icon: '🍇', name: '这一袋，葡萄', desc: '和许师傅约好下回认哪只片袋', hint: '两只片袋怎么分得清？' }
   chain('c5_fruit', [
     ['sys', '许建平把两只一模一样的片袋并排放好。你撕开一张水果贴，递过去让他挑。', { sprite: cast.xu }],
     ['xu', '要那串葡萄。贴最近这袋，下回来我一眼就能找着。'],
@@ -990,6 +997,22 @@ function adapt(id: string, step: TrilogyStep, state: GameState): TrilogyStep {
   if (id === 'c5_qian_home' && state.dlc?.ch5?.chapter?.visited.includes('c5_qian_promise_1')) return { ...step, speaker: 'me', sprite: 'me', sprite2: portraits.qian, text: '顾老师，钱叔托我先问一句。他今天能回家吗？' }
   if (id === 'c5_s2_evening_2' && state.dlc?.ch5?.chapter?.visited.includes('c5_s2_worry')) return { ...step, text: '他上回住了半个月。刚才听说能回家，手里那张单子才舍得摊开。' }
   const visited = state.dlc?.ch5?.chapter?.visited
+  // These callbacks happen inside optional visits. Use the current playthrough's
+  // flags, never a badge, inventory item or outcome from an earlier run.
+  if (id === 'c5_s2_food_1' && f.c5_s1_ning_done) return { ...step,
+    text: '别挪冰箱！左边第二个柜子我翻过了。顾老师，您闺女刚来电话，说您的饭还在家里玄关呢。',
+    effect: { ...step.effect, badge: 'c5_cabinet' } }
+  if (id === 'c5_s2_index_2' && f.c5_qian_sorted) return { ...step,
+    text: '那根松松的橡皮筋底下还压着张旧车票。翻过来，背面一行小字。“明年别买六点那班，没座。”',
+    effect: { ...step.effect, badge: 'c5_ticket' } }
+  if (id === 'c5_s3_number_1' && f.c5_schedule_seen) return { ...step,
+    text: '上回配送表上那瓶氟-18，路上耽搁一会儿就少一截。这台倒好，昨天刚取过，今天怎么又有一瓶？' }
+  if (id === 'c5_s3_number_2' && f.c5_schedule_seen) {
+    step = { ...step, effect: { ...step.effect, badge: 'c5_refill' } }
+  }
+  if (id === 'c5_s4_map_2' && f.c5_s1_hall_done && f.c5_chairs_moved) {
+    step = { ...step, text: '就画咱俩搬的那两把椅子。上回你带那姑娘走的哪个小门？来，给许叔也标上。', effect: { ...step.effect, badge: 'c5_blue_chairs' } }
+  }
   // 同一段探索可在两次空档择一完成。晚去的玩家不回到前一例的检查前。
   if (id === 'c5_s3_number_2' && visited?.includes('c5_s3_between_hub')) return { ...step, next: 'c5_s3_between_hub' }
   if (visited?.includes('c5_s4_between_hub')) {
@@ -1042,6 +1065,10 @@ function adapt(id: string, step: TrilogyStep, state: GameState): TrilogyStep {
   if (id === 'c5_county_sow' && f.c5_seed_pot_ready && f.c5_qian_gift) return { ...step, text: '天还没亮，你把带回来的陶土盆摆上休息室窗台，垫好托盘，播下老钱留给科里的那包籽。他说得对，这回水没顺着窗台往下淌。' }
   if (id === 'c5_county_sow' && !f.c5_qian_gift) return { ...step, text: '宁宁托回县的同事带来老钱留在护士站的一小包菜种。趁着天还没亮，你找只旧饭盒扎了孔，把籽播在窗台上。' }
   if (id === 'c5_done' && !f.c5_seed_sown) return { ...step, bg: 'bg_ctcontrol_ready', image: '', closeup: false, text: '打卡机响了一声。你把旁边的椅子拉开，让新人坐下。' }
+  // An old save can already be past the chair scene, before the original award.
+  if (id === 'c5_done' && visited?.includes('c5_epi_after_12') && !state.badges.includes('c5_next_shift')) {
+    step = { ...step, effect: { ...step.effect, badge: 'c5_next_shift' } }
+  }
   if (['c5_county_sprout', 'c5_county_look_again', 'c5_done'].includes(id) && f.c5_seed_pot_ready && f.c5_qian_gift) return { ...step, image: 'cg_c5_seed_sprout_pot' }
 
   return step
@@ -1101,7 +1128,7 @@ export const CH5: TrilogyChapter = {
     coach: { name: '陈教练', color: '#7dd3fc', sprite: portraits.coach },
     trainee: { name: '新来的技师', color: '#99f6e4', sprite: portraits.trainee },
   },
-  badges, cards, book, quiz, adapt,
+  badges, legacyBadges, cards, book, quiz, adapt,
   shopItems: [
 
     { id: 'c5_postcard', name: '市院银杏明信片', price: 25, desc: '第二、三、五班的空档，写给老周，报一报食堂的价钱。', image: 'item_c5_postcard_v2', use: 'c5_postcard_used', lastShift: 4 },

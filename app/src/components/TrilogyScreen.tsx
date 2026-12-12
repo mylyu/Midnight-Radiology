@@ -489,7 +489,15 @@ function TrilogyOverlay({ overlay, state, chapter, update, close, renderText }: 
       {history.cards.length > 0 && <section data-trilogy-legacy-collections="manual"><h3 className="mt-4 text-slate-400">历史收藏 · 已停颁</h3>{history.cards.map(([id, card]) => <article className="trilogy-book-page" key={id} data-collection-card={id}><h3>{card.title}</h3>{card.image && (TRILOGY_DOCUMENTS[card.image] ? <TrilogyDocument id={card.image} /> : card.image === 'mri_real_motion_ghost_v1' ? <MriPulsationImage compact /> : <img src={imageAsset(card.image)} alt="" className="max-h-40 mx-auto pixel" />)}<p>{renderText(card.body)}</p></article>)}</section>}
       <h3 className="mt-4 text-sky-200">证物与线索回看</h3>{TRILOGY_EVIDENCE[chapter.id].filter(row => state.flags[row.flag]).map(row => <details className="trilogy-book-page" key={row.flag}><summary>{row.title}</summary>{row.image && <TrilogyDocument id={row.image} />}<p>{row.body}</p></details>)}
       <details className="trilogy-book-page"><summary>大事记 · 本章已经走过的片段</summary><p>{p.visited.filter(id => chapter.steps[id].caseId).map(id => chapter.steps[id].caseId!).filter((value, i, rows) => rows.indexOf(value) === i).map(id => TRILOGY_CASE_NAMES[id] ?? id).join(' · ') || '病例记录随剧情解锁。'}</p></details></>}
-    {overlay === 'badges' && <><div className="trilogy-badge-grid">{Object.entries(chapter.badges).map(([id, badge]) => <section key={id} className={`trilogy-panel ${state.badges.includes(id) ? '' : 'opacity-40'}`}><span className="text-3xl">{badge.icon}</span><h3>{badge.name}</h3><p>{badge.desc}</p><small>{state.badges.includes(id) ? '已获得' : '尚未获得'}</small></section>)}</div>
+    {overlay === 'badges' && <><div className="trilogy-badge-grid">{Object.entries(chapter.badges).map(([id, badge]) => {
+      const earned = state.badges.includes(id)
+      const clue = !earned && badge.hint
+      return <section key={id} className={`trilogy-panel ${earned ? '' : clue ? 'opacity-80' : 'opacity-40'}`}>
+        <span className="text-3xl">{clue ? '🔒' : badge.icon}</span>
+        <h3>{clue ? '？？？' : badge.name}</h3><p>{clue || badge.desc}</p>
+        <small>{earned ? '已获得' : '尚未获得'}</small>
+      </section>
+    })}</div>
       {history.badges.length > 0 && <section data-trilogy-legacy-collections="badges"><h3 className="my-3 text-slate-400">历史收藏 · 已停颁</h3><div className="trilogy-badge-grid">{history.badges.map(([id, badge]) => <section key={id} data-collection-badge={id} className="trilogy-panel"><span className="text-3xl">{badge.icon}</span><h3>{badge.name}</h3><p>{badge.desc}</p><small>已获得 · 历史勋章</small></section>)}</div></section>}</>}
     {overlay === 'bag' && <><p>{chapter.id !== 'ch4' ? '遇到同事时，可以在闲聊中递奶茶或分享零食。' : '礼物只在同事在场的闲聊选项中使用，不在班后统一赠送。'}</p>{state.items.map(id => {
       const petItem = chapter.id === 'ch5' ? chapter.shopItems?.find(item => item.id === id) : undefined
