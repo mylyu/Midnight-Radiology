@@ -9,9 +9,10 @@ const coreTasks = {
   ch3: ['probe', 'tgc', 'm_mode', 'doppler'],
   // CH4's current mainline is exploration-led; advanced MRI tasks are DLC-only.
   ch4: [],
-  ch5: ['fusion', 'spect', 'counting'],
+  ch5: ['decay', 'coincidence', 'fusion', 'collimator', 'spect', 'counting'],
 }
-const scanKinds = { ch3: 'ultrasound', ch4: 'mri', ch5: 'pet' }
+const scanKinds = { ch3: 'ultrasound', ch4: 'mri' }
+const nuclearScans = { c5_s2_acquire: 'pet', c5_heel_6: 'spect', c5_s4_acquire: 'pet' }
 const totals = {}
 
 for (const [id, chapter] of Object.entries(TRILOGY)) {
@@ -29,7 +30,7 @@ for (const [id, chapter] of Object.entries(TRILOGY)) {
     }
     if (step.tool) assert(steps[step.tool.next], `${id}/${node}: lab has a real completion target`)
     if (step.scan) {
-      assert.equal(step.scan.kind, scanKinds[id], `${id}/${node}: acquisition matches the modality`)
+      assert.equal(step.scan.kind, id === 'ch5' ? nuclearScans[node] : scanKinds[id], `${id}/${node}: acquisition matches the modality`)
       assert.equal(step.scan.durationMs ?? 3000, 3000, `${id}/${node}: acquisition performance stays three seconds`)
       assert.equal(step.image ?? '', '', `${id}/${node}: result is not exposed before acquisition`)
       assert.equal(step.effect, undefined, `${id}/${node}: no result reward before acquisition`)
@@ -38,6 +39,34 @@ for (const [id, chapter] of Object.entries(TRILOGY)) {
   }
   const tasks = new Set(Object.values(steps).filter(step => step.tool).map(step => step.tool.task))
   for (const task of coreTasks[id]) assert(tasks.has(task), `${id}: current core lab remains available: ${task}`)
+  if (id === 'ch5') {
+    const props = new Set()
+    for (const [node, step] of Object.entries(steps)) {
+      if (step.propIndex !== undefined) {
+        assert.equal(step.image, 'item_c5_props', node)
+        assert(Number.isInteger(step.propIndex) && step.propIndex >= 0 && step.propIndex < 25)
+        props.add(step.propIndex)
+      }
+      if (!['sys', 'me'].includes(step.speaker) && !step.closeup) {
+        assert(step.sprite || step.phone, node + ': in person or remote')
+      }
+    }
+    assert.equal(props.size, 25)
+    assert.equal(steps.c5_heart_10.nuclearFigure, 'heart')
+    assert.equal(steps.c5_heart_2.image, 'c5_heart_ab')
+    assert.deepEqual([...new Set(Object.values(steps).map(step => step.voice).filter(Boolean))].sort(),
+      ['vox_trilogy_director_v2', 'vox_trilogy_tang_v2', 'vox_trilogy_wen_v2', 'vox_trilogy_zhou_v2'])
+    for (const [node, modality] of Object.entries(nuclearScans)) {
+      assert.equal(steps[node].scan.kind, modality)
+      assert.equal(steps[node].scan.sound, undefined, `${node}: no synthetic scanner loop`)
+    }
+    assert.equal(steps.c5_heel_6.scan.positioningImage, 'cg_c5_spect_scan')
+    assert.equal(Object.values(steps).filter(step => step.tool).length, coreTasks.ch5.length, 'One exercise per task')
+    for (const node of ['c5_county_counts', 'c5_county_angles']) {
+      assert.equal(steps[node].tool, undefined, `${node}: county follow-up stays in the scene`)
+      assert.equal(steps[node].next, `${node}_done`)
+    }
+  }
   const values = Object.values(steps)
   totals[id] = {
     nodes: values.length,
@@ -58,12 +87,21 @@ const expectedCommunicationCues = {
     'c4_wrap_1', 'c4_wrap_research_0',
   ],
   ch5: [
-    'c5_county_seed_text', 'c5_epi_after_6', 'c5_s2_postcard_2', 'c5_s3_meeting_0', 'c5_s3_postcard_2', 'c5_s3_sms_0',
-    'c5_s4_0', 'c5_s5_postcard_2', 'c5_s5_qian_0', 'c5_seed_pot_1',
+    'c5_apply_0', 'c5_county_seed_text', 'c5_epi_after_6', 'c5_noodle_0',
+    'c5_s2_postcard_2', 'c5_s3_meeting_0', 'c5_s3_postcard_2', 'c5_s3_sms_0',
+    'c5_s4_0', 'c5_s5_postcard_2', 'c5_s5_qian_0', 'c5_seed_pot_1', 'c5_training_depart_2',
   ],
 }
-assert.deepEqual([...TRILOGY_NARRATED_COMMUNICATION_CUES].sort(),
-  ['c5_s3_meeting_0'])
+assert.deepEqual([...TRILOGY_NARRATED_COMMUNICATION_CUES], [])
+for (const [node, type, person] of [
+  ['c5_apply_0', 'call', 'chen'], ['c5_training_depart_2', 'sms', 'wu'],
+  ['c5_noodle_0', 'call', 'chen'], ['c5_s3_meeting_0', 'call', 'lei'],
+]) {
+  const contact = TRILOGY.ch5.characters[person].sprite
+  assert(contact)
+  assert.equal(TRILOGY_COMMUNICATION_CUES[node], type)
+  assert.equal(TRILOGY.ch5.steps[node].phone, contact, `${node}: display the caller's own portrait`)
+}
 for (const [id, chapter] of Object.entries(TRILOGY)) {
   const owned = Object.entries(TRILOGY_COMMUNICATION_CUES).filter(([node]) => node.startsWith(`${id.replace('ch', 'c')}_`))
   assert.deepEqual(owned.map(([node]) => node).sort(), expectedCommunicationCues[id], `${id}: exact communication arrivals`)

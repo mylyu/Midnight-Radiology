@@ -27,11 +27,10 @@ export const TRILOGY_COMMUNICATION_CUES: Record<string, 'call' | 'sms'> = {
   c4_6_shen_0: 'sms', c4_epilogue_baby_1: 'sms',
   c4_wrap_1: 'sms', c4_wrap_research_0: 'sms',
 
+  c5_apply_0: 'call', c5_training_depart_2: 'sms', c5_noodle_0: 'call',
   c5_s3_meeting_0: 'call', c5_s3_sms_0: 'call', c5_s4_0: 'call', c5_s5_qian_0: 'call', c5_epi_after_6: 'call',
   c5_s2_postcard_2: 'sms', c5_s3_postcard_2: 'sms', c5_s5_postcard_2: 'sms', c5_seed_pot_1: 'call', c5_county_seed_text: 'sms',
 }
 
 /** Narrated calls need no floating remote-person card merely to justify a sound. */
-export const TRILOGY_NARRATED_COMMUNICATION_CUES = new Set([
-  'c5_s3_meeting_0',
-])
+export const TRILOGY_NARRATED_COMMUNICATION_CUES = new Set<string>()

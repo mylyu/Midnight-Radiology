@@ -301,6 +301,51 @@
       "bytes": 90068,
       "type": "image"
     },
+    "assets/media/c5_bone_rib.d9eeba67ce73d6ff.webp": {
+      "sha256": "d9eeba67ce73d6ff8aa9185968aa8477c07a6e44faaf19cfcb69915f8e2cbd8d",
+      "bytes": 29014,
+      "type": "image"
+    },
+    "assets/media/c5_bone_whole.7b00ba2d0b581428.webp": {
+      "sha256": "7b00ba2d0b581428dba6af6c1632ebb3cb40d5d1923c8aeb8dbb01ddf0d92841",
+      "bytes": 6804,
+      "type": "image"
+    },
+    "assets/media/c5_breast_mip.33c67af6af415f12.webp": {
+      "sha256": "33c67af6af415f12a12b1b9e94b73d6267bff79b1d260f6eb7bf2bd6a7fb375d",
+      "bytes": 15650,
+      "type": "image"
+    },
+    "assets/media/c5_breast.ea010002237f1776.webp": {
+      "sha256": "ea010002237f1776232f47bc734da75f30b74c059ab85e6c9c469ebda16b357a",
+      "bytes": 23854,
+      "type": "image"
+    },
+    "assets/media/c5_heart_ab.fdef94949c37fba6.webp": {
+      "sha256": "fdef94949c37fba626dac950b0e5de5d42ac3109a9b36a68112e75ba52dbc5eb",
+      "bytes": 43924,
+      "type": "image"
+    },
+    "assets/media/c5_osteo_fusion.716ea580899cd092.webp": {
+      "sha256": "716ea580899cd092dd908b2258d8b5ed2f4ba6ba6855fd030d887ada220a922a",
+      "bytes": 13212,
+      "type": "image"
+    },
+    "assets/media/c5_osteo.2de3ed811f959ef3.webp": {
+      "sha256": "2de3ed811f959ef3fb5d28a2608d61f93e96feca3bfd6d9368f118a6c47b3b98",
+      "bytes": 13646,
+      "type": "image"
+    },
+    "assets/media/c5_spect_ankle.ddf2483d6a261f21.webp": {
+      "sha256": "ddf2483d6a261f21114d2e4790b8468ba26a948b859cbf2691af98594fcc8680",
+      "bytes": 15692,
+      "type": "image"
+    },
+    "assets/media/c5_spect_heel.868c50874a7469cf.webp": {
+      "sha256": "868c50874a7469cfda42926caac69236510ea305279aefc4db9b0391d508f69e",
+      "bytes": 16808,
+      "type": "image"
+    },
     "assets/media/case_c4_fetal_mri_v1.07beb95bb404fbf1.webp": {
       "sha256": "07beb95bb404fbf1d3f0c6924cd96eb218918914cb495f966e56779c488dc4e6",
       "bytes": 10256,
@@ -419,6 +464,16 @@
     "assets/media/cg_c5_seed_sprout_pot.d1037ba62afe4f95.webp": {
       "sha256": "d1037ba62afe4f95b82b26e8dbff81e8134237056679556dae9a57152149abc1",
       "bytes": 91414,
+      "type": "image"
+    },
+    "assets/media/cg_c5_spect_room.63709fcd14d6cf0c.webp": {
+      "sha256": "63709fcd14d6cf0c2297e6bd51d1f10524237d40ace72428e69c5a7f46529baf",
+      "bytes": 89614,
+      "type": "image"
+    },
+    "assets/media/cg_c5_spect_scan.f9caea307fa312f3.webp": {
+      "sha256": "f9caea307fa312f36a8de874f900ea13ebb21a93eefd54b6c50916f7dd31596a",
+      "bytes": 82922,
       "type": "image"
     },
     "assets/media/cg_c5_training_notice_v3.d1c7ce206a837036.webp": {
@@ -754,6 +809,11 @@
     "assets/media/char_c4_shen_v3.2be68ef94319e25f.webp": {
       "sha256": "2be68ef94319e25f7eef187f658d517f4589f15f3e1b1825c854509983b9ab57",
       "bytes": 26046,
+      "type": "image"
+    },
+    "assets/media/char_c5_wu.d4fc81dfb8721de5.webp": {
+      "sha256": "d4fc81dfb8721de591de08edaa8995e13fde1d28433c3aca479af55bd9544ab3",
+      "bytes": 19408,
       "type": "image"
     },
     "assets/media/char_director.2ef1885993e5b0e7.webp": {
@@ -1201,6 +1261,11 @@
       "bytes": 12974,
       "type": "image"
     },
+    "assets/media/item_c5_props.9ab0bc5f07fb6b71.webp": {
+      "sha256": "9ab0bc5f07fb6b719ceb483a81e5553705128522b49384649bc06adc087e112c",
+      "bytes": 265348,
+      "type": "image"
+    },
     "assets/media/item_c5_seedpot_v2.e7d528773b70325b.webp": {
       "sha256": "e7d528773b70325b4df8ee81e97153f27db3116459703347fe3c486e1c8d9b2e",
       "bytes": 6486,
@@ -1549,6 +1614,46 @@
     "assets/media/pat_c4_xu_v1.238d7c59ee17e892.webp": {
       "sha256": "238d7c59ee17e8922690aa8ff70065b93e1e8203dc2bfcf7c2e4f4150ec115d2",
       "bytes": 29624,
+      "type": "image"
+    },
+    "assets/media/pat_c5_breakfast.34d2961571f25d52.webp": {
+      "sha256": "34d2961571f25d52c828130354a112ba685b7bac0e5f0f6722c911550df8c26e",
+      "bytes": 23132,
+      "type": "image"
+    },
+    "assets/media/pat_c5_coach.8c1e084e0e9b3164.webp": {
+      "sha256": "8c1e084e0e9b31648f3984ec586e6dc60d77b5fc3cec0b3a59a35e75be7b465b",
+      "bytes": 21322,
+      "type": "image"
+    },
+    "assets/media/pat_c5_jun.481f643212d3a4cb.webp": {
+      "sha256": "481f643212d3a4cb571ed94754760539e93614a4bc7e1070f9eb146caa38f5c3",
+      "bytes": 31622,
+      "type": "image"
+    },
+    "assets/media/pat_c5_lin.c9320aa3d50dd4ec.webp": {
+      "sha256": "c9320aa3d50dd4ecfcffbdcf5b7eb12da27fdfd3f1fda9cccf9820c02f3a8852",
+      "bytes": 20182,
+      "type": "image"
+    },
+    "assets/media/pat_c5_mother.87f1afe451d1eddb.webp": {
+      "sha256": "87f1afe451d1eddb041ddf31251748ae5fa4aaa4b56db4f1bc7825df8e6bed71",
+      "bytes": 21570,
+      "type": "image"
+    },
+    "assets/media/pat_c5_qin.5b859c85adad3c15.webp": {
+      "sha256": "5b859c85adad3c158d0283c9ac3240afe06130be8a517a42b23b8942069beb35",
+      "bytes": 30440,
+      "type": "image"
+    },
+    "assets/media/pat_c5_traveler.00523680299309a0.webp": {
+      "sha256": "00523680299309a09996eefd2d294bca321b79e5b2ee38e22e62a038c8a272ef",
+      "bytes": 36204,
+      "type": "image"
+    },
+    "assets/media/pat_c5_wu_rib.62c9358b8e852561.webp": {
+      "sha256": "62c9358b8e8525617a78ddbd90f751b6ce2c4e0a2e3ff8fc70468b0663858f27",
+      "bytes": 30514,
       "type": "image"
     },
     "assets/media/pat_child.e64c8c6e0972db69.webp": {
@@ -1921,11 +2026,6 @@
       "bytes": 18525,
       "type": "audio"
     },
-    "audio/trilogy_pet_scan_v2.mp3": {
-      "sha256": "171cc21999e0e2a03a29c558fd1102a8bc07b4b9a4b740c3c6e7a04b6a16f266",
-      "bytes": 18525,
-      "type": "audio"
-    },
     "audio/trilogy_us_scan_v2.mp3": {
       "sha256": "34b4cbbfd6daf6da9196f1ed450bdd52ec635bb7d2300e635540294b86cff18e",
       "bytes": 18525,
@@ -2024,21 +2124,6 @@
     "audio/vox_c4_zhou_first_v1.mp3": {
       "sha256": "e99d3f3a8c4694472eb0cbd50ccc0a64a3ff100ba9b98dbe3bd72cbf94e98409",
       "bytes": 8900,
-      "type": "audio"
-    },
-    "audio/vox_c5_gu_v2.mp3": {
-      "sha256": "0f8e66685ac44015848bce4288f2a96b72e4f19da320e08924ef4b52102d7c18",
-      "bytes": 14493,
-      "type": "audio"
-    },
-    "audio/vox_c5_ning_v2.mp3": {
-      "sha256": "83c43be110865f4f25ec5416fe02d910663a99e6438c0c85c9ad03e714c2b095",
-      "bytes": 8301,
-      "type": "audio"
-    },
-    "audio/vox_c5_qian_v2.mp3": {
-      "sha256": "9fefa1b24e14fa0714c34a824afe86c8fce7c5acca23345d70a87cd828581f05",
-      "bytes": 7725,
       "type": "audio"
     },
     "audio/vox_ch1_fan_mature_20260923.mp3": {
@@ -2214,11 +2299,6 @@
     "audio/vox_trilogy_he_v2.mp3": {
       "sha256": "400b63f35957998d11d0baeb7144ed0f4e14b89590d27fcea926c28d9f40bade",
       "bytes": 10605,
-      "type": "audio"
-    },
-    "audio/vox_trilogy_mystery_v2.mp3": {
-      "sha256": "71cf1b80d786aafa519e8c10a3010a2bfa2b593d83d6266628676f2f8d66ca9c",
-      "bytes": 11901,
       "type": "audio"
     },
     "audio/vox_trilogy_tang_v2.mp3": {
@@ -2718,12 +2798,23 @@
       "assets/media/bg_pet_uptake.6946ca90801a68d5.webp",
       "assets/media/bg_pet_uptake_day_v2.bdd0c7f9ea0aac55.webp",
       "assets/media/bg_retirement.bf4d89cfcd97b054.webp",
+      "assets/media/c5_bone_rib.d9eeba67ce73d6ff.webp",
+      "assets/media/c5_bone_whole.7b00ba2d0b581428.webp",
+      "assets/media/c5_breast.ea010002237f1776.webp",
+      "assets/media/c5_breast_mip.33c67af6af415f12.webp",
+      "assets/media/c5_heart_ab.fdef94949c37fba6.webp",
+      "assets/media/c5_osteo.2de3ed811f959ef3.webp",
+      "assets/media/c5_osteo_fusion.716ea580899cd092.webp",
+      "assets/media/c5_spect_ankle.ddf2483d6a261f21.webp",
+      "assets/media/c5_spect_heel.868c50874a7469cf.webp",
       "assets/media/cg_c5_father_letter_v2.3339007d3ea5ee82.webp",
       "assets/media/cg_c5_qian_bag.ee2c01111925a5e6.webp",
       "assets/media/cg_c5_qian_seeds.482b16af94b4f41d.webp",
       "assets/media/cg_c5_record_confrontation_v2.58dc6bc870396eec.webp",
       "assets/media/cg_c5_seed_sprout_plain.3362d7c96535c9a2.webp",
       "assets/media/cg_c5_seed_sprout_pot.d1037ba62afe4f95.webp",
+      "assets/media/cg_c5_spect_room.63709fcd14d6cf0c.webp",
+      "assets/media/cg_c5_spect_scan.f9caea307fa312f3.webp",
       "assets/media/cg_c5_training_notice_v3.d1c7ce206a837036.webp",
       "assets/media/cg_c5_zhou_handoff_v2.69d20e91baabcb3b.webp",
       "assets/media/ch2_ct_motion_bed_v1.f1eaee8617eb5678.webp",
@@ -2735,6 +2826,7 @@
       "assets/media/ch2_pixel_char_tang.9695c1149b50f501.webp",
       "assets/media/ch2_pixel_char_zhou.d03c9a724f736984.webp",
       "assets/media/ch2_pixel_pat_mystery.e194f860ec43cb60.webp",
+      "assets/media/char_c5_wu.d4fc81dfb8721de5.webp",
       "assets/media/char_f.aa652822daf1d5e4.webp",
       "assets/media/char_han.16470d2a0c45282b.webp",
       "assets/media/char_m.7fd8c4d18c105c36.webp",
@@ -2742,8 +2834,11 @@
       "assets/media/char_pet_doctor.72df589fddb56b2c.webp",
       "assets/media/char_pet_nurse.99eb598c4397fbbb.webp",
       "assets/media/char_wen.afb4dcae9314954d.webp",
+      "assets/media/item_beef.731f55d9291a304c.webp",
       "assets/media/item_book.9b32669caa358e79.webp",
+      "assets/media/item_c3_stickers_v2.b35847e64c82b2bb.webp",
       "assets/media/item_c5_postcard_v2.3ce9084b7052e95b.webp",
+      "assets/media/item_c5_props.9ab0bc5f07fb6b71.webp",
       "assets/media/item_c5_seedpot_v2.e7d528773b70325b.webp",
       "assets/media/item_coffee.4368d5294285e799.webp",
       "assets/media/item_dosimeter.ff4a9ed3f7f6e3e3.webp",
@@ -2752,6 +2847,14 @@
       "assets/media/item_milktea.52cc8d6958e2f14b.webp",
       "assets/media/item_snack.f16943baf3b6bdb3.webp",
       "assets/media/item_toolbox.c7f80a4945342224.webp",
+      "assets/media/pat_c5_breakfast.34d2961571f25d52.webp",
+      "assets/media/pat_c5_coach.8c1e084e0e9b3164.webp",
+      "assets/media/pat_c5_jun.481f643212d3a4cb.webp",
+      "assets/media/pat_c5_lin.c9320aa3d50dd4ec.webp",
+      "assets/media/pat_c5_mother.87f1afe451d1eddb.webp",
+      "assets/media/pat_c5_qin.5b859c85adad3c15.webp",
+      "assets/media/pat_c5_traveler.00523680299309a0.webp",
+      "assets/media/pat_c5_wu_rib.62c9358b8e852561.webp",
       "assets/media/pat_oldman.f5ad30038dfab9a1.webp",
       "assets/media/pat_qian.ad69ce173ff0ff98.webp",
       "assets/media/pet_fusion.99040c94890df468.webp",
@@ -2766,12 +2869,7 @@
       "audio/click.mp3",
       "audio/ring.mp3",
       "audio/stamp.mp3",
-      "audio/trilogy_pet_scan_v2.mp3",
-      "audio/vox_c5_gu_v2.mp3",
-      "audio/vox_c5_ning_v2.mp3",
-      "audio/vox_c5_qian_v2.mp3",
       "audio/vox_trilogy_director_v2.mp3",
-      "audio/vox_trilogy_mystery_v2.mp3",
       "audio/vox_trilogy_tang_v2.mp3",
       "audio/vox_trilogy_wen_v2.mp3",
       "audio/vox_trilogy_zhou_v2.mp3"

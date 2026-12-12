@@ -36,4 +36,6 @@ export const TRILOGY_CASE_NAMES: Record<string, string> = {
   c4_county_abdominal_motion: '腹痛阿姨·腹部运动伪影与必要重采', c4_county_knee_mimic: '拄拐老师·膝部易误认影像',
   c4_county_claustrophobia: '冯叔·县院复查完成', c4_county_xu_lumbar: '许建平·腰椎金属伪影与旧手术记录',
   c5_qian: '老钱·术后新变化', c5_xu: '许建平·第五诊',
+  c5_meal: '赶头班车的陈伯·FDG检查准备', c5_heel: '方姨·足跟痛', c5_ankle: '陈教练·内踝伤后复查',
+  c5_breast: '林姐·乳腺癌分期', c5_rib: '吴叔·全身骨扫描', c5_osteo: '小峻·骨肉瘤术前检查', c5_heart: '秦姨·心肌灌注与收缩功能',
 }

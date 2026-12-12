@@ -1,17 +1,19 @@
 import type { TrilogyProgress, TrilogyTool } from './trilogy-types'
 
-/** An observed comparison survives a return to the starting view and a reload. */
+/** Keep each comparison per node. The old 'observed' bit only meant one control changed. */
+export const petActions = {
+  decay: ['half', 'quarter'],
+  coincidence: ['pair', 'true', 'scatter', 'random', 'reject'],
+  fusion: ['ct', 'pet', 'overlay', 'shift', 'restore'],
+  collimator: ['length', 'pulse'],
+  spect: ['four', 'sixteen', 'sixtyFour'],
+  counting: ['single', 'pin', 'batch', 'full'],
+} as const
+export type PetAction = typeof petActions[keyof typeof petActions][number]
+
 export function toolReady(tool: TrilogyTool, saved: TrilogyProgress['tools'][string]): boolean {
-  if (tool.kind !== 'pet' || saved.observed) return true
-  switch (tool.task) {
-    case 'decay': return saved.value >= 110
-    case 'coincidence': return saved.secondary === 3
-    case 'fusion': return saved.value !== 50 || saved.choice === 'CT' || saved.choice === 'PET'
-    case 'collimator': return saved.value >= 35
-    case 'spect': return saved.value >= 25
-    case 'counting': return saved.value > 0
-    default: return false
-  }
+  if (tool.kind !== 'pet') return true
+  return tool.task in petActions && petActions[tool.task as keyof typeof petActions].every(key => saved.actions?.includes(key))
 }
 
 /** Display and completion must use the same untouched control values. */

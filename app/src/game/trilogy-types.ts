@@ -4,7 +4,7 @@ export type TrilogyId = 'ch3' | 'ch4' | 'ch5'
 export type MriScanRegion = 'head' | 'wrist' | 'knee' | 'shoulder' | 'cervical' | 'lumbar' | 'abdomen'
 export type MriScannerModel = 'city-3t' | 'city-055-wide' | 'county-055-wide'
 export interface TrilogyScanConfig {
-  kind: 'ultrasound' | 'mri' | 'pet'
+  kind: 'ultrasound' | 'mri' | 'pet' | 'spect'
   label: string
   /** Workstation result image; never reused as the patient's positioning illustration. */
   image?: string
@@ -61,6 +61,9 @@ export interface TrilogyStep extends Step {
   closeup?: boolean
   /** Compact object illustration alongside the current characters. */
   imageKind?: 'object'
+  /** Index in the fifth chapter’s 5 by 5 inventory sheet. */
+  propIndex?: number
+  nuclearFigure?: 'heart' | 'front' | 'side' | 'few' | 'many'
   /** Optional velocity-over-time illustration below the CH3 cardiac image. */
   echoSpectrum?: boolean
   cameraMotion?: 'push' | 'settle' | 'pan'
@@ -117,7 +120,7 @@ export interface TrilogyProgress {
   phase: 'story' | 'settle' | 'quiz' | 'epilogue' | 'done'
   applied: string[]
   visited: string[]
-  tools: Record<string, { value: number; secondary: number; choice: string; observed?: boolean; completed?: boolean }>
+  tools: Record<string, { value: number; secondary: number; choice: string; actions?: string[]; observed?: boolean; completed?: boolean }>
   snapshots: Record<string, { gold: number; skill: number; heart: number; wealth: number }>
   gifts: string[]
   giftReply?: { node: string; person: string; text: string }

@@ -39,9 +39,10 @@ export function TrilogyScan({ scan, node, startedAt, muted, onDone }: {
   const distressActive = !!distress && frame.elapsedMs >= distressAt
   const distressReady = distressActive && frame.elapsedMs >= stopAt
   const distressWaitSeconds = Math.max(0, Math.ceil((stopAt - frame.elapsedMs) / 1000))
-  const sound = scan.sound ?? `trilogy_${scan.kind === 'ultrasound' ? 'us' : scan.kind}_scan_v2`
+  // PET has no machine soundtrack. The result dialogue provides its own cue.
+  const sound = scan.sound
   useEffect(() => {
-    if (quiet || muted || finished.current || distressActive) return
+    if (!sound || quiet || muted || finished.current || distressActive) return
     const recording = new Audio(assetUrl(`audio/${sound}.mp3`))
     recording.volume = scan.kind === 'mri' ? .32 : .38
     const play = () => {
@@ -59,7 +60,9 @@ export function TrilogyScan({ scan, node, startedAt, muted, onDone }: {
     ? progress < .2 ? '探头接触' : progress < .78 ? '换角度，留取切面' : '切面传回工作站'
     : scan.kind === 'mri'
       ? progress < .12 ? '摆位确认 · 序列准备' : progress < .82 ? '序列采集 · 信号接收中' : '数据传回工作站'
-      : progress < .2 ? '检查床就位' : progress < .78 ? '符合事件采集' : '工作站重建图像'
+      : scan.kind === 'spect'
+        ? progress < .2 ? '足跟就位' : progress < .82 ? '双探头 · 多角度采集' : '断层重建与融合'
+        : progress < .2 ? '检查床就位' : progress < .78 ? '符合事件采集' : '工作站重建图像'
   const style = { '--trilogy-scan-progress': progress } as CSSProperties
   return <div className="ch2-scan-overlay trilogy-scan" role="dialog" aria-modal="true" aria-label={scan.label}
     data-trilogy-scan={node} data-scan-kind={scan.kind} data-scan-phase={distressActive ? 'distress' : frame.phase}
@@ -70,7 +73,7 @@ export function TrilogyScan({ scan, node, startedAt, muted, onDone }: {
     <section className="ch2-scan-panel" ref={panel} tabIndex={-1}>
       <div className="ch2-scan-kicker">{scan.kind === 'ultrasound' ? '超声检查室' : scan.kind === 'mri'
         ? scan.mriModel === 'county-055-wide' ? '县院 0.55T · 80厘米宽孔径 MRI' : scan.mriModel === 'city-055-wide' ? '市院另一检查区 · 0.55T · 80厘米宽孔径 MRI' : '市院 3T · 长机身 MRI'
-        : 'PET/CT 控制台'}</div>
+        : scan.kind === 'spect' ? 'SPECT/CT 控制台' : 'PET/CT 控制台'}</div>
       <h2>{scan.label}</h2>
       <div className="trilogy-scan-pictures">
         <Device kind={scan.kind} progress={progress} mriRegion={scan.mriRegion} mriModel={scan.mriModel} positioningImage={scan.positioningImage} />
@@ -97,7 +100,7 @@ export function TrilogyScan({ scan, node, startedAt, muted, onDone }: {
         <span style={{ width: `${progress * 100}%` }} />
       </div>
       <div className="ch2-scan-progress-number">{Math.round(progress * 100)}%</div>
-      <div className="ch2-scan-controls"><button onClick={() => setQuiet(value => !value)} disabled={muted}>{quiet || muted ? '设备声已关闭' : '关闭设备声'}</button></div>
+      {sound && <div className="ch2-scan-controls"><button onClick={() => setQuiet(value => !value)} disabled={muted}>{quiet || muted ? '设备声已关闭' : '关闭设备声'}</button></div>}
       <small>{distress ? distressActive ? '本次采集中止，不记为完成检查' : '分段采集中，可随时呼叫' : '完成后自动显示图像'}</small>
     </section>
   </div>
@@ -105,6 +108,9 @@ export function TrilogyScan({ scan, node, startedAt, muted, onDone }: {
 
 function Device({ kind, progress, mriRegion, mriModel, positioningImage }: { kind: TrilogyScanConfig['kind']; progress: number;
   mriRegion?: TrilogyScanConfig['mriRegion']; mriModel?: TrilogyScanConfig['mriModel']; positioningImage?: string }) {
+  if (kind === 'spect' && positioningImage) {
+    return <img className="trilogy-device-picture rounded-lg" src={imageAsset(positioningImage)} alt="方姨足跟位于双探头之间" draggable={false} />
+  }
   if (kind === 'mri') {
     const region = mriRegion ?? 'head', model = mriModel ?? 'city-3t'
     const art = positioningImage ?? MRI_SCAN_ART[model][region]

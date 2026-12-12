@@ -19,7 +19,7 @@ import { DialogueStage, DialogueShade, DialogueHeader, DialoguePortrait, Dialogu
 import { SceneBackground } from './SceneBackground'
 import { FullscreenBtn } from './FullscreenButton'
 import Ch2Checkin from './Ch2Checkin'
-import { TrilogyLab } from './TrilogyLab'
+import { NuclearIllustration, TrilogyLab } from './TrilogyLab'
 import { EchoDopplerSpectrum } from './EchoDopplerSpectrum'
 import { MriPulsationImage } from './MriPulsationImage'
 import { TRILOGY_DOCUMENTS } from '../game/trilogy-documents'
@@ -272,10 +272,17 @@ export function TrilogyScreen({ state, chapter, update, onExit, renderText }: Pr
       <FullscreenBtn /><button className={HEADER_BTN} title="进度已自动保存，可随时离开" onClick={e => { e.stopPropagation(); onExit() }}>💾 回大厅</button>
     </DialogueHeader>
     {['story', 'epilogue'].includes(p.phase) && <>
+      {raw.nuclearFigure && <NuclearIllustration figure={raw.nuclearFigure} />}
       {raw.image && !raw.tool && !raw.scan && (raw.closeup
         ? <LdctCinematic key={chapter.id === 'ch5' ? raw.image : node} scene={{ id: node, image: raw.image, alt: raw.imageLabel ?? '剧情特写', motion: raw.cameraMotion ?? 'push' }} />
         : <div className={objectImage ? 'trilogy-story-object' : 'trilogy-story-image'} data-story-image-id={raw.image} data-two-portraits={objectImage && !!sprite && !!raw.sprite2 || undefined}>
-          {TRILOGY_DOCUMENTS[raw.image] ? <TrilogyDocument id={raw.image} /> : raw.image === 'mri_real_motion_ghost_v1' ? <MriPulsationImage /> : echoSpectrum
+          {raw.propIndex !== undefined
+            ? <svg role="img" aria-label={raw.imageLabel} viewBox="0 0 1 1" className="w-full h-full max-w-64 max-h-64 place-self-center">
+                <svg width="1" height="1" overflow="hidden">
+                  <image href={imageAsset(raw.image)} x={-(raw.propIndex % 5)} y={-Math.floor(raw.propIndex / 5)} width="5" height="5" />
+                </svg>
+              </svg>
+            : TRILOGY_DOCUMENTS[raw.image] ? <TrilogyDocument id={raw.image} /> : raw.image === 'mri_real_motion_ghost_v1' ? <MriPulsationImage /> : echoSpectrum
             ? <div className="trilogy-echo-pair"><img src={imageAsset(raw.image)} alt={raw.imageLabel ?? '心脏彩色多普勒'} className="pixel" /><EchoDopplerSpectrum /></div>
             : <img src={imageAsset(raw.image)} alt={raw.imageLabel ?? (objectImage ? '物品' : '剧情图像')} className="pixel" />}
           {raw.imageLabel && <span>{raw.imageLabel}</span>}
@@ -416,7 +423,7 @@ const itemName = (id: string, chapter?: TrilogyChapter) => (chapter?.id === 'ch3
   c3_mei_probe_card: '梅姐的探头选择小卡', c3_aunt_cloth: '阿姨送的擦镜布', c3_lei_label_roll: chapter?.id === 'ch3' ? '小雷送的标签纸' : '小雷的线号标签', c3_missing_copy: '寻人启事副本',
   c4_gift_coaster: '许宁的分机杯垫', c5_zhou_note: '老周的交接便笺', c5_qian_seeds: '老钱的菜种', c5_pet_bookmark: '顾老师的进修书签',
   c3_pocket_towel: '随身小方巾', c3_cup_stickers: '水果杯贴', c4_sleep_mask: '午休眼罩', c4_postcard: '欢迎小卡片',
-  c5_postcard: '市院银杏明信片', c5_seed_pot: '育苗小盆',
+  c5_postcard: '市院银杏明信片', c5_seed_pot: '育苗小盆', c5_beef: '开罐酱牛肉', c5_fruit: '水果贴纸',
 }[id] ?? id)
 const CH3_ITEM_USES: Record<string, string> = {
   c3_pocket_towel: '开诊前有空时，可以用来收拾窗边的桌面。',
@@ -465,10 +472,12 @@ function TrilogyOverlay({ overlay, state, chapter, update, close, renderText }: 
   const titles: Record<Overlay, string> = { shop: '小卖部', book: '值班室旧书', manual: '夜班手册', badges: '勋章墙', bag: '背包与用途', replay: '重玩本章' }
   return <div className="trilogy-modal" onClick={e => e.stopPropagation()}><section className="trilogy-modal-sheet">
     <header><h2>{titles[overlay]}</h2><button className={BTN} data-trilogy-close-overlay onClick={close}>关闭 ×</button></header>
-    {overlay === 'shop' && <><p className="text-sm text-slate-300">金币 {state.gold} · {chapter.id === 'ch3' ? '奶茶、零食可以送同事。咖啡在探索时补行动力，班后购买留到下一班。' : '消耗品在同事在场时送出。咖啡在探索时补行动力，班后购买留给下一班。'}</p>
+    {overlay === 'shop' && <><p className="text-sm text-slate-300">金币 {state.gold} · {chapter.id !== 'ch4' ? '奶茶、零食可以送同事。咖啡在探索时补行动力，班后购买留到下一班。' : '消耗品在同事在场时送出。咖啡在探索时补行动力，班后购买留给下一班。'}</p>
       {trilogyShopItems(chapter, state).map(item => {
         const offer = chapter.id !== 'ch4' ? ch3PurchaseButton(state, p, item) : undefined
-        return <div key={item.id} className="trilogy-shop-row"><img src={imageAsset(item.image!)} alt="" className="pixel" /><div><strong>{item.name}</strong><p>{chapter.id === 'ch3' && CH3_SHOP_DESCRIPTIONS[item.id] ? CH3_SHOP_DESCRIPTIONS[item.id] : chapter.id === 'ch4' && CH4_SHOP_DESCRIPTIONS[item.id] ? CH4_SHOP_DESCRIPTIONS[item.id] : item.id === 'toolbox' ? '可用于固定非医疗设备的松动部件，剧情中有用途。' : item.id === 'dosimeter' ? '个人职业受照监测；并非测量患者检查剂量。' : item.desc}</p>{offer?.reason && <p className="text-amber-200">{offer.reason}</p>}</div>
+        const here = chapter.id === 'ch5' && p.phase === 'story' && chapter.steps[p.stepId]?.choices?.some(choice =>
+          choice.cond?.item === item.id && condOk(state, { ...choice.cond, item: undefined }))
+        return <div key={item.id} className="trilogy-shop-row"><img src={imageAsset(item.image!)} alt="" className="pixel" /><div><strong>{item.name}</strong>{here && <small className="ml-2 text-teal-300">现在可用</small>}<p>{chapter.id !== 'ch4' && CH3_SHOP_DESCRIPTIONS[item.id] ? CH3_SHOP_DESCRIPTIONS[item.id] : chapter.id === 'ch4' && CH4_SHOP_DESCRIPTIONS[item.id] ? CH4_SHOP_DESCRIPTIONS[item.id] : item.id === 'toolbox' ? '可用于固定非医疗设备的松动部件，剧情中有用途。' : item.id === 'dosimeter' ? '个人职业受照监测；并非测量患者检查剂量。' : item.desc}</p>{offer?.reason && <p className="text-amber-200">{offer.reason}</p>}</div>
           <button data-trilogy-buy={item.id} className={BTN} disabled={offer?.disabled ?? (state.gold < item.price || !['coffee', 'lottery'].includes(item.id) && state.items.includes(item.id)
             || item.id === 'lottery' && p.shop.lotteryCount >= 5 || ['quiz', 'epilogue', 'done'].includes(p.phase) && ['coffee', 'milktea', 'snack'].includes(item.id))}
             onClick={() => { if (acceptInput(gate.current, performance.now(), 500)) update(s => trilogyBuy(s, chapter, item.id)) }}>{offer?.label ?? (state.items.includes(item.id) ? '已持有' : `${item.price} 金币`)}</button></div>
@@ -483,8 +492,9 @@ function TrilogyOverlay({ overlay, state, chapter, update, close, renderText }: 
       {history.badges.length > 0 && <section data-trilogy-legacy-collections="badges"><h3 className="my-3 text-slate-400">历史收藏 · 已停颁</h3><div className="trilogy-badge-grid">{history.badges.map(([id, badge]) => <section key={id} data-collection-badge={id} className="trilogy-panel"><span className="text-3xl">{badge.icon}</span><h3>{badge.name}</h3><p>{badge.desc}</p><small>已获得 · 历史勋章</small></section>)}</div></section>}</>}
     {overlay === 'bag' && <><p>{chapter.id !== 'ch4' ? '遇到同事时，可以在闲聊中递奶茶或分享零食。' : '礼物只在同事在场的闲聊选项中使用，不在班后统一赠送。'}</p>{state.items.map(id => {
       const petItem = chapter.id === 'ch5' ? chapter.shopItems?.find(item => item.id === id) : undefined
-      const image = chapter.id === 'ch3' ? chapter.itemImages?.[id] ?? SHOP_ITEMS.find(item => item.id === id)?.image : petItem?.image
-      const note = chapter.id === 'ch5' ? petItem?.desc ?? CH5_ITEM_USES[id] : CH3_ITEM_USES[id]
+      const image = chapter.id !== 'ch4' ? petItem?.image ?? chapter.itemImages?.[id] ?? SHOP_ITEMS.find(item => item.id === id)?.image : undefined
+      const expired = petItem?.lastShift !== undefined && (p.shift > petItem.lastShift || p.shift === petItem.lastShift && p.phase !== 'story')
+      const note = expired ? '这趟没用上，先收好。' : chapter.id === 'ch5' ? petItem?.desc ?? CH5_ITEM_USES[id] : CH3_ITEM_USES[id]
       const content = <>🎒 {itemName(id, chapter)}<br /><small>{id === 'milktea' ? chapter.id === 'ch4' ? '递给在场同事，一起歇口气。' : '递给在场同事；购买时人心＋2，送出不重复加。' : id === 'snack' ? chapter.id === 'ch4' ? '拆开分享，和同事一起吃点。' : '拆开分享，人心＋1。' : id === 'dosimeter' ? '工作人员个人受照监测，不测患者剂量。' : id === 'toolbox' ? chapter.id === 'ch3' ? '工具箱已收好，这次轮转暂时用不上。' : '保留给非医疗设备小修或教学展示，不拆修扫描仪。' : chapter.id === 'ch4' ? '留存物品可在相应剧情中回响。' : note ?? '已收在背包中。'}</small></>
       return image ? <div className="trilogy-book-page flex items-center gap-3" key={id}><img src={imageAsset(image)} alt="" className="h-16 w-16 shrink-0 object-contain pixel" /><p className="min-w-0 flex-1">{content}</p></div>
         : <p className="trilogy-book-page" key={id}>{content}</p>

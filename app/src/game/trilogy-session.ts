@@ -205,14 +205,17 @@ export function nextTrilogyShift(s: GameState, chapter: TrilogyChapter): GameSta
 export function updateTrilogyTool(s: GameState, id: TrilogyId, node: string,
   values: Omit<TrilogyProgress['tools'][string], 'completed'>): GameState {
   const p = trilogyProgress(s, id)
-  return p?.stepId === node && !p.tools[node]?.completed
-    ? patchTrilogy(s, id, { tools: { ...p.tools, [node]: values } }) : s
+  if (p?.stepId !== node || p.tools[node]?.completed) return s
+  const saved = id === 'ch5'
+    ? { ...values, actions: [...new Set([...(p.tools[node]?.actions ?? []), ...(values.actions ?? [])])] }
+    : values
+  return patchTrilogy(s, id, { tools: { ...p.tools, [node]: saved } })
 }
 export function completeTrilogyTool(s: GameState, chapter: TrilogyChapter, node: string, assisted = false): GameState {
   const p = trilogyProgress(s, chapter.id), step = chapter.steps[node]
   if (!p || p.stepId !== node || !step?.tool || p.tools[node]?.completed) return s
   const entry = { ...(p.tools[node] ?? trilogyToolDefaults(step.tool)) }
-  if (!assisted && !toolReady(step.tool, entry)) return s
+  if (!toolReady(step.tool, entry)) return s
   if (assisted) entry.choice = `assisted:${entry.choice}`
   const next = patchTrilogy(s, chapter.id, { tools: { ...p.tools, [node]: { ...entry, completed: true } } })
   return enterTrilogyNode(next, chapter, step.tool.next)
@@ -314,6 +317,13 @@ export function trilogyShopItems(chapter: TrilogyChapter, state?: GameState) {
   const added = (chapter.shopItems ?? []).filter(item => !state || !p ||
     !(item.use && state.flags[item.use]) && p.shift <= (item.lastShift ?? chapter.shifts.length - 1)
     && !(p.shift === (item.lastShift ?? chapter.shifts.length - 1) && ['settle', 'quiz', 'epilogue', 'done'].includes(p.phase)))
+  if (chapter.id === 'ch5' && p && state) {
+    // Keep coffee easy to reach. Surface the trips with the shortest remaining window first.
+    const giftsOver = p.shift === 4 && (p.phase !== 'story' || state.flags.c5_contacts_done || p.gifts.includes('4:gu'))
+    const offers = standard.filter(i => !giftsOver || (i.id !== 'milktea' && i.id !== 'snack'))
+    added.sort((a, b) => (a.lastShift ?? 4) - (b.lastShift ?? 4))
+    return [...offers.slice(0, 1), ...added, ...offers.slice(1)]
+  }
   return [...standard, ...added]
 }
 export function startTrilogyQuiz(s: GameState, chapter: TrilogyChapter): GameState {

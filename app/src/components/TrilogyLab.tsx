@@ -1,5 +1,5 @@
 import type { GameState } from '../game/types'
-import type { TrilogyChapter, TrilogyId, TrilogyTool } from '../game/trilogy-types'
+import type { TrilogyChapter, TrilogyId, TrilogyStep, TrilogyTool } from '../game/trilogy-types'
 import { completeTrilogyTool, trilogyProgress, updateTrilogyTool } from '../game/trilogy-session'
 import { imageAsset } from '../lib/image-assets'
 import { useRef } from 'react'
@@ -11,28 +11,29 @@ import { TrilogyUltrasoundLab } from './TrilogyUltrasoundLab'
 import { TrilogyMriLab } from './TrilogyMriLab'
 import './TrilogyCourseLab.css'
 
-let PetWorkbench: typeof import('./TrilogyNuclearLab').TrilogyNuclearLab | undefined
+let pet: typeof import('./TrilogyNuclearLab') | undefined
+
+export function NuclearIllustration({ figure }: { figure: NonNullable<TrilogyStep['nuclearFigure']> }) {
+  return pet ? <pet.StoryFigure figure={figure} /> : null
+}
 
 /** Prepare the chapter-only workbench before the entry screen can admit play. */
 export async function prepareTrilogyTools(id: TrilogyId) {
-  if (id === 'ch5' && !PetWorkbench) {
-    PetWorkbench = (await import('./TrilogyNuclearLab')).TrilogyNuclearLab
-  }
+  if (id === 'ch5' && !pet) pet = await import('./TrilogyNuclearLab')
 }
 
 export function TrilogyLab({ state, chapter, tool, update }: { state: GameState; chapter: TrilogyChapter;
   tool: TrilogyTool; update: (fn: (s: GameState) => GameState) => void }) {
   const p = trilogyProgress(state, chapter.id)!, node = p.stepId
   const ch3 = chapter.id === 'ch3'
-  const teaching = chapter.id === 'ch5' && p.phase === 'epilogue'
-  const doneCopy = teaching ? '听听他看出了什么 →' : trilogyToolActionCopy(chapter.id, tool.task)
-  const assistedCopy = teaching ? '两个人一起试试 →' : trilogyToolActionCopy(chapter.id, tool.task, true)
+
+  const doneCopy = trilogyToolActionCopy(chapter.id, tool.task)
+  const assistedCopy = trilogyToolActionCopy(chapter.id, tool.task, true)
   const saved = p.tools[node] ?? trilogyToolDefaults(tool)
   const gate = useRef({ until: 0 })
   const set = (patch: Partial<typeof saved>) => update(s => {
     const current = trilogyProgress(s, chapter.id)?.tools[node] ?? trilogyToolDefaults(tool)
     const next = { ...current, ...patch }
-    if (tool.kind === 'pet' && toolReady(tool, next)) return updateTrilogyTool(s, chapter.id, node, { ...next, observed: true })
     return updateTrilogyTool(s, chapter.id, node, next)
   })
   const finish = (assisted: boolean, now: number) => { if (acceptInput(gate.current, now, 500)) update(s => completeTrilogyTool(s, chapter, node, assisted)) }
@@ -47,8 +48,10 @@ export function TrilogyLab({ state, chapter, tool, update }: { state: GameState;
   const courseProps = { task: tool.task, variant: tool.variant, value: saved.value, secondary: saved.secondary, choice: saved.choice, onChange: set }
   const probe = ultrasoundParameters({ position: saved.value, gain: 50, depth: 55, probe: saved.choice }).probe
   return <div data-trilogy-lab={tool.task} data-trilogy-kind={tool.kind} className="trilogy-lab" onClick={e => e.stopPropagation()}>
-    <header><span className="text-teal-200 text-xs">{tool.kind === 'ultrasound' ? '探头与显示' : tool.kind === 'mri' ? '工作站 · 序列对照' : '核医学工作站'}</span><h2>{tool.title}</h2><p>{tool.prompt}</p></header>
-    {nuclear && PetWorkbench ? <PetWorkbench {...courseProps} tool={tool} /> : ultrasound ? <TrilogyUltrasoundLab {...courseProps} image={image} /> : magnetic ? <TrilogyMriLab {...courseProps} /> : <div className="trilogy-lab-work">
+    <header><span className="text-teal-200 text-xs">{tool.kind === 'ultrasound' ? '探头与显示' : tool.kind === 'mri' ? '工作站 · 序列对照' : '核医学工作站'}</span><h2>{tool.title}</h2>
+      {nuclear && pet ? <pet.PetGuide tool={tool} saved={p.tools[node]} /> : <p>{tool.prompt}</p>}
+    </header>
+    {nuclear && pet ? <pet.TrilogyNuclearLab {...courseProps} tool={tool} actions={p.tools[node]?.actions} /> : ultrasound ? <TrilogyUltrasoundLab {...courseProps} image={image} /> : magnetic ? <TrilogyMriLab {...courseProps} /> : <div className="trilogy-lab-work">
       <div className="trilogy-lab-image">
         {tool.kind === 'ultrasound' ? <UltrasoundPhantom position={tool.task === 'probe' ? saved.value : 50} gain={tool.task === 'gain' ? saved.value : 50}
           depth={tool.task === 'depth' ? saved.value : 55} probe={tool.task === 'probe' ? saved.choice : '线阵'} /> : image && <img src={imageAsset(image)} className="pixel" alt="当前图像" style={{
@@ -74,7 +77,7 @@ export function TrilogyLab({ state, chapter, tool, update }: { state: GameState;
         {!ch3 && <details><summary>请同事带我看看</summary><p>{tool.help}</p><button onClick={() => finish(true, performance.now())}>一起看过了，回到故事</button></details>}
       </aside>
     </div>}
-    {(course || ch3) && <details className="trilogy-course-help"><summary>{ch3 ? '请梅姐讲讲' : teaching ? '给他一点提示' : nuclear ? '问问顾老师' : '请同事带我看看'}</summary><p>{tool.help}</p><button onClick={() => finish(true, performance.now())}>{assistedCopy}</button></details>}
+    {(course || ch3) && <details className="trilogy-course-help"><summary>{ch3 ? '请梅姐讲讲' : nuclear ? '问问顾老师' : '请同事带我看看'}</summary><p>{tool.help}</p>{!nuclear && <button onClick={() => finish(true, performance.now())}>{assistedCopy}</button>}</details>}
     <footer><button data-trilogy-tool-done className="trilogy-primary" disabled={!toolReady(tool, saved)} onClick={() => finish(false, performance.now())}>{doneCopy}</button></footer>
   </div>
 }

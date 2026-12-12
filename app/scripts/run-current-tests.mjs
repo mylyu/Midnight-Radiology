@@ -19,7 +19,9 @@ const tests = [
   'tests/ch3-story-tighten.mjs',
   'tests/ch3-places.mjs',
   'tests/ch4-story-current.mjs',
+  'tests/ch5-shop.mjs',
   'tests/image-delivery-current.mjs',
+  'tests/media-index-roundtrip.mjs',
 ]
 
 for (const test of tests) {

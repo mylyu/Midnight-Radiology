@@ -11,7 +11,7 @@ import { TRILOGY_DOCUMENTS } from '../src/game/trilogy-documents.ts'
 import { trilogyStep, trilogyCredential, trilogyBookUnlocked } from '../src/game/trilogy-session.ts'
 import { condOk, freshState } from '../src/game/store.ts'
 import { awaitChapterEntry } from './chapter-entry-driver.mjs'
-import { waitForImageAsset } from './media-identity-driver.mjs'
+import { resolveMediaIdentities, waitForImageAsset } from './media-identity-driver.mjs'
 
 assert.equal(process.env.TRILOGY_BUILD_READY, '1', 'Wait for the main agent to confirm the completed build; this driver never builds it.')
 const require = createRequire(import.meta.url)
@@ -164,12 +164,26 @@ async function walk({ chapter, variant }) {
         assert.equal(await page.locator('.trilogy-root .sprite-l, .trilogy-root .sprite-r').count(), 0, `${p.stepId}: closeup carries the scene without duplicate portraits`)
         await imageVisible(step.image)
         await fit(cinematic.locator('.ldct-cinematic__frame'), `${p.stepId}: closeup frame`)
+      } else if (step.propIndex !== undefined) {
+        // The item sheet uses an SVG image, so the ordinary HTML img probe cannot see it.
+        const tile = page.locator(`[data-story-image-id="${step.image}"] svg[role="img"]`)
+        await fit(tile, `${p.stepId}: item closeup`)
+        const data = await tile.locator('image').evaluate(async image => {
+          const source = image.href.baseVal, decoded = new Image()
+          decoded.src = source
+          await decoded.decode()
+          return { source, index: 0 - image.x.baseVal.value - image.width.baseVal.value * image.y.baseVal.value }
+        })
+        const [asset] = await resolveMediaIdentities(page, [data.source])
+        assert(asset.paths.includes(`assets/${catalog[step.image]}`), 'Displayed sheet matches its preloaded bytes')
+        assert.equal(data.index, step.propIndex, 'Correct row and column for this item')
       } else if (TRILOGY_DOCUMENTS[step.image]) await page.locator(`[data-story-image-id="${step.image}"] .trilogy-document`).waitFor()
       else {
         await imageVisible(step.image)
         await fit(page.locator(`[data-story-image-id="${step.image}"] img`), `${p.stepId}: story image`)
       }
-      if (!seenImages.has(step.image)) { seenImages.add(step.image); await screen(`image-${step.image}`) }
+      const imageKey = step.propIndex === undefined ? step.image : `${step.image}-${step.propIndex}`
+      if (!seenImages.has(imageKey)) { seenImages.add(imageKey); await screen(`image-${imageKey}`) }
     }
     if (step.phone) await imageVisible(step.phone)
   }
@@ -177,6 +191,14 @@ async function walk({ chapter, variant }) {
     const p = progress(s), scan = page.locator(`[data-trilogy-scan="${p.stepId}"]`), duration = step.scan.durationMs ?? 3000
     await scan.waitFor()
     assert.equal(await scan.getAttribute('data-scan-kind'), step.scan.kind)
+    if (chapter.id === 'ch5') {
+      assert.equal(await scan.locator('.ch2-scan-controls').count(), 0, 'Nuclear acquisitions have no machine loop')
+      if (step.scan.kind === 'spect') {
+        await imageVisible(step.scan.positioningImage)
+        await fit(scan.getByRole('img', { name: '方姨足跟位于双探头之间' }), 'SPECT positioning')
+        assert.equal(await scan.locator('[data-scan-bed-travel]').count(), 0, 'No PET couch overlay in the single-photon room')
+      } else await scan.locator('[data-scan-bed-travel]').waitFor()
+    }
     await fit(scan.locator('.ch2-scan-panel'), `${p.stepId}: acquisition panel`)
     const pending = progress(await read())
     assert.equal(pending.stepId, p.stepId, 'Acquisition remains on its node while running')
@@ -255,7 +277,8 @@ async function walk({ chapter, variant }) {
     if (pet) {
       await lab.locator(`[data-pet-tool="${task}"]`).waitFor()
       if (!p.tools[p.stepId]) assert(await done.isDisabled(), `${p.stepId}: compare before continuing`)
-      if (p.phase === 'epilogue') assert.match(await done.innerText(), /听听他/)
+      assert.equal(await lab.locator('details.trilogy-course-help button').count(), 0, 'Help cannot skip a required control')
+      assert.equal(p.phase, 'story', 'The epilogue does not repeat the lab')
     }
     await fit(done, `${p.stepId}: tool continuation`, !pet)
     const diagrams = lab.locator('.trilogy-course-view canvas, .trilogy-course-view svg, .trilogy-mri-visuals canvas, .trilogy-mri-visuals svg, [data-ultrasound-phantom]')
@@ -287,6 +310,7 @@ async function walk({ chapter, variant }) {
       const fullActivity = await beforeImage()
       await click(lab.getByRole('button', { name: '110 分钟', exact: true }))
       await lab.getByRole('img', { name: '氟-18相对活度 50%' }).waitFor()
+      if (!p.tools[p.stepId]) assert(await done.isDisabled(), 'Still need to drag to 220 minutes')
       await time.press('End')
       await lab.getByRole('img', { name: '氟-18相对活度 25%' }).waitFor()
       assert.notEqual(await beforeImage(), fullActivity, 'The decay curve extends as time passes')
@@ -304,6 +328,11 @@ async function walk({ chapter, variant }) {
       await lab.locator('[data-pet-pair-status="accepted"]').waitFor()
       assert.equal(await lab.locator('[data-pet-lor]').count(), 1, 'Widening the window also accepts a scattered event')
       assert.notEqual(await beforeImage(), caseBefore, 'Figure shows recorded ring endpoints and LOR')
+      await click(lab.getByRole('button', { name: '真符合', exact: true }))
+      await click(lab.getByRole('button', { name: '随机符合', exact: true }))
+      if (!p.tools[p.stepId]) assert(await done.isDisabled(), 'A narrow time window must also reject a random event')
+      await timeWindow.press('Home')
+      await lab.locator('[data-pet-pair-status="rejected"]').waitFor()
     } else if (task === 'fusion') {
       await click(lab.getByRole('button', { name: 'CT', exact: true }))
       await lab.locator('img[alt="同一层CT"]').waitFor()
@@ -318,6 +347,7 @@ async function walk({ chapter, variant }) {
       const layer = lab.locator('img[alt="PET摄取层"]')
       await layer.waitFor()
       assert.match(await layer.getAttribute('style'), /translate\(6%,/)
+      if (!p.tools[p.stepId]) assert(await done.isDisabled(), 'Restore the original registration after moving the layer')
       await click(lab.getByRole('button', { name: '恢复原位', exact: true }))
       await layer.waitFor({ state: 'detached' })
       await imageVisible(step.tool.images['融合'])
@@ -333,6 +363,7 @@ async function walk({ chapter, variant }) {
       else await page.mouse.click(x, y)
       await lab.getByText(/峰分开了/).waitFor()
       assert.notEqual(await beforeImage(), open, 'Longer holes change accepted rays and detector profile')
+      if (!p.tools[p.stepId]) assert(await done.isDisabled(), 'Still need to follow the detector pulse')
       const pulse = lab.getByRole('button', { name: '看光子怎样变成电脉冲' })
       if (await pulse.getAttribute('aria-pressed') !== 'true') await click(pulse)
       await lab.locator('.pet-chain-signal').waitFor()
@@ -340,10 +371,14 @@ async function walk({ chapter, variant }) {
       const select = views => click(lab.getByRole('button', { name: `${views} 个方向`, exact: true }))
       await select(1)
       const single = await beforeImage()
+      await select(4)
       await select(16)
       await lab.getByRole('img', { name: '16个方向重建' }).waitFor()
       await lab.locator('canvas[height="16"]').waitFor()
       assert.notEqual(await beforeImage(), single, 'Side projection and reconstruction replace the single strip')
+      if (!p.tools[p.stepId]) assert(await done.isDisabled(), 'Still need the 64-angle view')
+      await select(64)
+      await lab.getByRole('img', { name: '64个方向重建' }).waitFor()
     } else if (task === 'counting') {
       const frame = index => lab.locator('canvas').nth(index).evaluate(canvas => canvas.toDataURL())
       await click(lab.getByRole('button', { name: '回看第一段', exact: true }))
@@ -351,8 +386,9 @@ async function walk({ chapter, variant }) {
       await click(lab.getByRole('button', { name: '固定这段作对照', exact: true }))
       await lab.getByRole('img', { name: '对照 · 第 2 段' }).waitFor()
       const reference = await frame(0)
-      await click(lab.getByRole('button', { name: '连收 5 段', exact: true }))
-      await lab.getByRole('img', { name: '累计 7 段重建' }).waitFor()
+      if (!p.tools[p.stepId]) assert(await done.isDisabled(), 'Must fix a comparison and finish collecting')
+      await click(lab.getByRole('button', { name: '连收到第 20 段', exact: true }))
+      await lab.getByRole('img', { name: '累计 20 段重建' }).waitFor()
       assert.equal(await frame(0), reference, 'Pinned reconstruction stays fixed')
       assert.notEqual(await frame(1), reference, 'Accumulated events change the live reconstruction')
     } else {
@@ -393,12 +429,11 @@ async function walk({ chapter, variant }) {
     if (!refreshedTool) { await refreshUnchanged('tool-parameters'); refreshedTool = true }
     const beforeDone = progress(await read())
     if (pet) {
-      assert.equal(beforeDone.tools[p.stepId].observed, true)
+      assert.equal(await lab.locator('[data-pet-next="done"]').count(), 1)
       assert(await done.isEnabled())
       await fit(done, `${p.stepId}: enabled tool continuation`, true)
     }
-    // Exercise the visible primary completion control on every viewport. The
-    // optional assisted details route is independent and not required to finish.
+    // Exercise the visible primary completion control on every viewport.
     await click(done)
     await transition(beforeDone)
     const saved = progress(await read()).tools[p.stepId]
@@ -561,8 +596,10 @@ async function walk({ chapter, variant }) {
     assert.equal(p.quiz.grade, all ? 'S' : 'C')
     assert(p.visited.includes(chapter.afterQuiz), 'Whole post-quiz ending was traversed')
     if (chapter.id === 'ch5') {
-      const lesson = done.flags.c5_teach_angles ? 'spect' : 'counting'
-      assert.deepEqual(log.tools.map(tool => tool.task), ['decay', 'coincidence', 'fusion', 'collimator', 'spect', 'counting', lesson])
+      assert.deepEqual(log.scans.map(scan => scan.kind), ['pet', 'spect', 'pet'])
+      assert.deepEqual(log.tools.map(tool => tool.task), ['decay', 'coincidence', 'fusion', 'collimator', 'spect', 'counting'])
+      const lesson = done.flags.c5_teach_angles ? 'c5_county_angles' : 'c5_county_counts'
+      assert(p.visited.includes(lesson) && p.visited.includes(lesson + '_done'), 'County teaching follows the chosen example')
       assert.deepEqual(p.visited.slice(-3), ['c5_county_sprout', 'c5_county_look_again', 'c5_done'], 'A last look at the window before the title')
       assert(done.flags.c5_qian_gift && done.flags.c5_seed_sown)
       assert.equal(done.flags.c5_seed_pot_ready, undefined, 'The ending works with a household container')

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { TRILOGY } from '../src/game/trilogy-registry.ts'
-import { trilogyToolDefaults } from '../src/game/trilogy-tool-defaults.ts'
+import { petActions, trilogyToolDefaults } from '../src/game/trilogy-tool-defaults.ts'
 import { condOk } from '../src/game/store.ts'
 import { initializeTrilogy, resetTrilogy, restartTrilogy, enterTrilogyNode, trilogyProgress, trilogyStep,
   trilogyCheckin, trilogyAdvance, trilogyChoose, nextTrilogyShift, updateTrilogyTool,
@@ -25,7 +25,7 @@ function base(history = false) {
     items: ['milktea', 'snack'], ap: 0, buyCount: 0, cards: ['old_card'], events: ['old_event'],
     playerName: '旧姓名', playerId: 'OLD-01',
     dlc: { ch2: { done: history, certificate: { marker: 'preserve-old-certificate' } },
-      dr: { done: history, served: history ? ['qian'] : [] }, dsa: { done: history }, ldct: { done: true, marker: 'do-not-clear' } } }
+      dr: { done: history, served: history ? ['p_qian'] : [] }, dsa: { done: history }, ldct: { done: true, marker: 'do-not-clear' } } }
 }
 
 function selectChoice(step, s, route) {
@@ -159,19 +159,23 @@ function walk(chapter, all) {
       const displayedDefaults = trilogyToolDefaults(step.tool)
       const pet = step.tool.kind === 'pet'
       if (pet) {
-        equalState(untouched, s, 'PET needs a comparison before unassisted completion')
+        equalState(untouched, s, 'PET needs every comparison before completion')
         const helped = completeTrilogyTool(clone(s), chapter, id, true)
-        assert.equal(trilogyProgress(helped, chapter.id).stepId, step.tool.next)
-        assert.deepEqual(trilogyProgress(helped, chapter.id).tools[id],
-          { ...displayedDefaults, choice: 'assisted:' + displayedDefaults.choice, completed: true })
+        equalState(helped, s, 'Opening help cannot bypass a PET comparison')
+        const actions = petActions[step.tool.task]
+        for (const missing of actions) {
+          const partial = updateTrilogyTool(s, chapter.id, id, { ...displayedDefaults, observed: true, actions: actions.filter(a => a !== missing) })
+          for (const assisted of [false, true]) equalState(completeTrilogyTool(clone(partial), chapter, id, assisted), partial, `${id} still needs ${missing}`)
+        }
+        for (const action of actions) {
+          // Each control sends only the new observation. Repeated inputs and reloads preserve the rest.
+          for (let i = 0; i < 2; i++) s = clone(updateTrilogyTool(s, chapter.id, id, { ...displayedDefaults, actions: [action] }))
+        }
       } else assert.deepEqual(trilogyProgress(untouched, chapter.id).tools[id], { ...displayedDefaults, completed: true },
         'Untouched completion stores the exact defaults displayed by the lab')
-      const values = pet ? { ...displayedDefaults, ...{
-        decay: { value: 110 }, coincidence: { secondary: 3 }, fusion: { value: 75 },
-        collimator: { value: 60 }, spect: { value: 50 }, counting: { value: 1 },
-      }[step.tool.task] } : { value: all ? 55 : 75, secondary: 50,
+      const values = pet ? { ...displayedDefaults, actions: petActions[step.tool.task] } : { value: all ? 55 : 75, secondary: 50,
         choice: step.tool.kind === 'mri' ? Object.keys(step.tool.images ?? { T1: 0, T2: 0, FLAIR: 0 }).at(-1) : '线阵' }
-      s = updateTrilogyTool(s, chapter.id, id, values)
+      s = updateTrilogyTool(s, chapter.id, id, pet ? displayedDefaults : values)
       assert.deepEqual(trilogyProgress(clone(s), chapter.id).tools[id], values)
       s = completeTrilogyTool(s, chapter, id, !all)
       assert.equal(trilogyProgress(s, chapter.id).stepId, step.tool.next)
@@ -210,6 +214,18 @@ function walk(chapter, all) {
   assert.equal(p.done, true); assert.equal(p.phase, 'done'); assert.equal(p.quiz.completed, true)
   assert.deepEqual(settlements, chapter.shifts.map((_, index) => index)); assert.equal(checkins.size, chapter.shifts.length)
   assert(p.visited.includes(chapter.afterQuiz), 'Actual after-quiz ending was played')
+  if (chapter.id === 'ch5') {
+    assert.deepEqual(scans, ['c5_s2_acquire', 'c5_heel_6', 'c5_s4_acquire'])
+    const rounds = ['c5_noodle_0', 'c5_lin_1', 'c5_s2_acquire', 'c5_heel_6', 'c5_rib_read_0',
+      'c5_jun_4', 'c5_s4_acquire', 'c5_suv_chat_1', 'c5_heart_2', 'c5_heart_10', 'c5_coach_q']
+    assert.deepEqual(visited.filter(node => rounds.includes(node)), rounds, 'New cases and functional imaging in order')
+    assert.deepEqual(tools.map(node => chapter.steps[node].tool.task), ['decay', 'coincidence', 'fusion', 'collimator', 'spect', 'counting'])
+    const lesson = all ? 'c5_county_counts' : 'c5_county_angles'
+    const start = visited.indexOf(lesson)
+    assert(start > visited.indexOf(chapter.afterQuiz), 'Selected teaching story is in the epilogue')
+    assert.deepEqual(visited.slice(start, start + 3), [lesson, lesson + '_done', 'c5_county_sow'])
+    assert.equal(p.tools[lesson], undefined, 'The new trainee tries the exercise without another player submission')
+  }
   equalState(issueTrilogyCertificate(s, chapter, ' ', 'ID'), s, 'Blank identity cannot issue certificate')
   s = issueTrilogyCertificate(s, chapter, ' 测试同学 ', ' TEST-20261010 ')
   const certificate = trilogyProgress(s, chapter.id).certificate
@@ -242,6 +258,12 @@ function petCallbacks() {
   const ch = TRILOGY.ch5
   const start = initializeTrilogy(base(), ch, 'callbacks')
   const at = (state, node) => trilogyStep(enterTrilogyNode(clone(state), ch, node), ch)
+  assert.doesNotMatch(at(start, 'c5_s2_1').text, /是你啊/)
+  assert.match(at({ ...start, dlc: { ...start.dlc, dr: { served: ['p_qian'] } } }, 'c5_s2_1').text, /是你啊/)
+  assert.equal(at(start, 'c5_heel_0').sprite, ch.characters.daughter.sprite)
+  assert.equal(at(start, 'c5_heel_0').sprite2, ch.characters.mother.sprite)
+  assert.doesNotMatch(at(start, 'c5_heel_1').text, /带的路/)
+  assert.match(at({ ...start, flags: { c5_s1_hall_done: true } }, 'c5_heel_1').text, /带的路/)
   const contact = enterTrilogyNode(start, ch, 'c5_s2_contact')
   for (const [i, word] of [/折角/, /复查/].entries()) {
     const option = trilogyStep(contact, ch).choices[i]
@@ -273,7 +295,7 @@ function petCallbacks() {
   const single = updateTrilogyTool(pair, 'ch5', 'c5_s2_coincidence', { value: 25, secondary: 1, choice: '真符合' })
   equalState(completeTrilogyTool(clone(single), ch, 'c5_s2_coincidence'), single, 'One detector is insufficient')
   const compared = updateTrilogyTool(pair, 'ch5', 'c5_s2_coincidence', { value: 25, secondary: 0, choice: '真符合', observed: true })
-  assert.equal(trilogyProgress(completeTrilogyTool(clone(compared), ch, 'c5_s2_coincidence'), 'ch5').stepId, 'c5_s2_pair_done')
+  equalState(completeTrilogyTool(clone(compared), ch, 'c5_s2_coincidence'), compared, 'An old single-control observed bit is not a complete comparison')
 }
 
 function archiveReturn(order) {
