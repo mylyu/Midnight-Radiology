@@ -2,6 +2,7 @@ import type { TrilogyId } from './trilogy-types'
 
 /** Completion copy describes the action just performed, not a generic chat turn. */
 export function trilogyToolActionCopy(chapter: TrilogyId, task: string, assisted = false) {
+  if (assisted && chapter === 'ch5') return '请顾老师陪我看一遍 →'
   if (assisted) return chapter === 'ch3' ? '请梅姐陪我过一遍 →' : '请同事陪我核对一遍 →'
   const copy: Partial<Record<TrilogyId, Record<string, string>>> = {
     ch3: {
@@ -15,9 +16,9 @@ export function trilogyToolActionCopy(chapter: TrilogyId, task: string, assisted
       'mri-sampling': '保留采样对照，继续讨论 →',
     },
     ch5: {
-      decay: '记下这份药的剩余活度 →', coincidence: '记下三类事件的差别 →',
-      fusion: '对齐叠层，回到病例 →', collimator: '记下方向与计数的变化 →',
-      spect: '保留投影与断层对照 →', counting: '保存累计计数结果 →',
+      decay: '和宁宁核对时间 →', coincidence: '去接老钱 →',
+      fusion: '翻回老钱的原片 →', collimator: '看看探测器怎么接收 →',
+      spect: '告诉顾老师我的发现 →', counting: '告诉顾老师我数到了几个 →',
     },
   }
   return copy[chapter]?.[task] ?? '完成观察，回到故事 →'

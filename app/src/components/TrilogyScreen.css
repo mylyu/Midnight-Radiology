@@ -9,7 +9,7 @@
 .trilogy-root .trilogy-lab{top:calc(var(--trilogy-header-height,76px) + 8px)}
 .trilogy-root .trilogy-story-image{top:calc(var(--trilogy-header-height,76px) + 8px)}
 .trilogy-root .trilogy-communication{top:calc(var(--trilogy-header-height,76px) + 8px)}
-.trilogy-root .trilogy-settlement{top:var(--trilogy-header-height,55px)}
+.trilogy-root:where([data-trilogy=ch4]) .trilogy-settlement{top:var(--trilogy-header-height,55px)}
 .trilogy-root .trilogy-quiz{top:var(--trilogy-header-height,55px)}
 .trilogy-root h1 { font-size:clamp(1.45rem,3vw,2.5rem); margin:.6rem 0; }
 .trilogy-root h2 { font-size:clamp(1.2rem,2.6vw,1.75rem); font-weight:bold; margin:.4rem 0; }
@@ -19,13 +19,13 @@
 .trilogy-primary:disabled { opacity:.45; }
 .trilogy-panel { border:1px solid #64748b; background:rgba(15,23,42,.93); border-radius:1rem; padding:1.1rem; margin:1rem 0; }
 .trilogy-panel p { line-height:1.65; }
-.trilogy-settlement { position:absolute; z-index:30; inset:55px 0 0; overflow-y:auto; padding:1.25rem max(1rem,calc((100% - 960px)/2)); background:linear-gradient(#02061770,#020617a0); }
+:where([data-trilogy=ch4]) .trilogy-settlement { position:absolute; z-index:30; inset:55px 0 0; overflow-y:auto; padding:1.25rem max(1rem,calc((100% - 960px)/2)); background:linear-gradient(#02061770,#020617a0); }
 .trilogy-stats { display:grid; grid-template-columns:1fr 1fr; gap:.65rem; margin-top:1rem; }
 .trilogy-stats section { padding:.85rem 1rem; border:1px solid #64748b; border-radius:1rem; background:#0f172ae8; }
 .trilogy-stats strong { font-size:1.5rem; display:inline-block; margin:.35rem .5rem .1rem 0; }
 .trilogy-stats small { display:block; color:#94a3b8; }
 .trilogy-stats span { font-size:.85rem; }
-.trilogy-bottom-menu { position:sticky; bottom:0; z-index:2; display:flex; flex-wrap:wrap; gap:.5rem; padding:.6rem 0 1rem; background:linear-gradient(#02061705,#020617e8 25%); }
+:where([data-trilogy=ch4]) .trilogy-bottom-menu { position:sticky; bottom:0; z-index:2; display:flex; flex-wrap:wrap; gap:.5rem; padding:.6rem 0 1rem; background:linear-gradient(#02061705,#020617e8 25%); }
 .trilogy-story-image { position:absolute; top:65px; left:50%; transform:translateX(-50%); width:min(48vw,600px); height:calc(100% - 320px); max-height:470px; z-index:8; display:flex; align-items:center; justify-content:center; flex-direction:column; }
 .trilogy-story-image img { max-width:100%; max-height:100%; object-fit:contain; border:1px solid #64748b; border-radius:.65rem; box-shadow:0 0 30px #0008; }
 .trilogy-story-image span { background:#0f172ae0; font-size:.75rem; padding:.4rem .7rem; }
@@ -89,6 +89,21 @@
 .trilogy-certificate code { background:#fde68a; padding:.5rem; }
 .trilogy-award { position:absolute; z-index:80; top:20%; right:1rem; display:flex; flex-direction:column; align-items:center; padding:1rem; background:#0f172af0; border:1px solid #fbbf24; border-radius:1rem; }
 .trilogy-award>span { font-size:2rem; }
+/* Use the title slot while a badge is arriving. Keep the scan, gift and ending artwork clear. */
+[data-trilogy=ch5] .trilogy-award {
+  top:3px; left:.5rem; right:auto; flex-direction:row; gap:.4rem;
+  background:#0f172a; padding:.1rem .5rem; border-radius:.5rem; font-size:.8rem; line-height:1.1; pointer-events:none;
+}
+[data-trilogy=ch5] .trilogy-award>span { font-size:1rem; }
+[data-trilogy=ch5] .trilogy-award>small { color:#fde68a; }
+/* Keep the same shot running under the three lines at the window. */
+[data-trilogy=ch5] :is([data-ldct-cinematic=c5_county_sprout],[data-ldct-cinematic=c5_county_look_again],[data-ldct-cinematic=c5_done]) .ldct-cinematic__image {
+  transform-origin:54% 53%; animation:pet-window 4s ease-out both;
+}
+@keyframes pet-window { from { transform:scale(1) } to { transform:scale(1.42) } }
+@media (prefers-reduced-motion:reduce) {
+  [data-trilogy=ch5] .ldct-cinematic .ldct-cinematic__image { animation:none }
+}
 .trilogy-lab { position:absolute; z-index:32; inset:60px 1rem 1rem; max-width:1040px; margin:auto; padding:1rem; background:#0f172af5; border:1px solid #64748b; border-radius:1rem; display:flex; flex-direction:column; cursor:default; }
 .trilogy-lab header p { font-size:.95rem; color:#cbd5e1; }
 .trilogy-lab-work { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1.4fr) minmax(220px,1fr); gap:1rem; margin:1rem 0; }
@@ -125,8 +140,8 @@
  .trilogy-root[data-trilogy=ch3] .trilogy-story-image { width:calc(100% - 1.5rem); }
  .trilogy-story-object>span { font-size:.7rem; }
  .trilogy-closeup { width:95%; }
- .trilogy-settlement { top:80px; padding:.8rem; }
- .trilogy-bottom-menu { position:static; background:none; padding-bottom:0; }
+ :where([data-trilogy=ch4]) .trilogy-settlement { top:80px; padding:.8rem; }
+ :where([data-trilogy=ch4]) .trilogy-bottom-menu { position:static; background:none; padding-bottom:0; }
  .trilogy-stats strong { font-size:1.1rem; }
  .trilogy-stats span { display:block; }
  .trilogy-lab { inset:95px .5rem .5rem; padding:.75rem; }
@@ -138,7 +153,19 @@
  .trilogy-lab-controls details { max-height:80px; overflow:auto; }
  .trilogy-lab footer button { width:100%; }
 }
+/* The short-screen dialogue panel scrolls, so keep its nameplate inside the clip. */
+@media (max-height:620px) {
+ .trilogy-root[data-trilogy=ch5]>.dialog-wrap>.dialog-box>span:first-child {
+   position:static; display:inline-block; vertical-align:top;
+   padding:.075rem .5rem; font-size:.75rem; line-height:1.25; margin-bottom:.2rem;
+ }
+}
 @media (max-height:500px) and (orientation:landscape) {
+ [data-trilogy=ch5] .trilogy-bottom-menu { grid-template-columns:repeat(6,minmax(0,1fr)); gap:.35rem; padding-top:.4rem; }
+ [data-trilogy=ch5] .trilogy-bottom-menu button { grid-column:span 1; white-space:normal; padding:.25rem; font-size:.75rem; }
+ .trilogy-root[data-trilogy=ch5] :is(.sprite-l,.sprite-r) {
+   bottom:calc(var(--trilogy-dialog-height,7rem) + 8px) !important;
+ }
  .trilogy-story-image { top:43px; height:45%; width:40%; }
  .trilogy-story-object { width:min(52vw,460px); }
  /* Short screens keep the same centered image above the original dialogue.

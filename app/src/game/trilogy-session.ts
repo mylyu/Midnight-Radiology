@@ -3,7 +3,7 @@ import { SHOP_ITEMS } from './data'
 import type { Choice, GameState } from './types'
 import type { TrilogyChapter, TrilogyId, TrilogyProgress, TrilogyStep } from './trilogy-types'
 import { TRILOGY_LEGACY_QUIZ } from './trilogy-quiz-legacy'
-import { trilogyToolDefaults } from './trilogy-tool-defaults'
+import { toolReady, trilogyToolDefaults } from './trilogy-tool-defaults'
 
 export const trilogyProgress = (s: GameState, id: TrilogyId) => s.dlc?.[id]?.chapter
 const snapshot = (s: GameState) => ({ gold: s.gold, skill: s.skill, heart: s.heart, wealth: s.wealth })
@@ -203,7 +203,7 @@ export function nextTrilogyShift(s: GameState, chapter: TrilogyChapter): GameSta
   return enterTrilogyNode(next, chapter, chapter.shifts[shift].start)
 }
 export function updateTrilogyTool(s: GameState, id: TrilogyId, node: string,
-  values: { value: number; secondary: number; choice: string }): GameState {
+  values: Omit<TrilogyProgress['tools'][string], 'completed'>): GameState {
   const p = trilogyProgress(s, id)
   return p?.stepId === node && !p.tools[node]?.completed
     ? patchTrilogy(s, id, { tools: { ...p.tools, [node]: values } }) : s
@@ -212,6 +212,7 @@ export function completeTrilogyTool(s: GameState, chapter: TrilogyChapter, node:
   const p = trilogyProgress(s, chapter.id), step = chapter.steps[node]
   if (!p || p.stepId !== node || !step?.tool || p.tools[node]?.completed) return s
   const entry = { ...(p.tools[node] ?? trilogyToolDefaults(step.tool)) }
+  if (!assisted && !toolReady(step.tool, entry)) return s
   if (assisted) entry.choice = `assisted:${entry.choice}`
   const next = patchTrilogy(s, chapter.id, { tools: { ...p.tools, [node]: { ...entry, completed: true } } })
   return enterTrilogyNode(next, chapter, step.tool.next)
@@ -226,7 +227,7 @@ export function trilogyGive(s: GameState, chapter: TrilogyChapter, node: string,
   const petReply = chapter.id === 'ch5' ? (item === 'milktea' ? {
     gu: '给我的？我腾个空，别把它搁到质控记录上。', ning: '来得正好。我下午那杯白水都还没顾上喝。', zhou: '给我尝口新的。杯盖你帮我按紧点。',
   } : {
-    gu: '谢谢。那个饭盒找回来之前，先靠它垫一口。', ning: '谢谢。我掰一半，你也别饿着。', zhou: '我留两块给自己。剩下的搁桌上，接班的来了也能拿。',
+    gu: '哎，这个好。我一看起片子就忘了饭点。给你也留两块。', ning: '谢谢。我掰一半，你也别饿着。', zhou: '我留两块给自己。剩下的搁桌上，接班的来了也能拿。',
   } as Record<string, string>)[step.giftTo] : undefined
   const replies: Record<string, string> = chapter.id === 'ch3' ? item === 'milktea' ? {
     mei: '先放桌上，我擦个手。谢谢啊。', lei: '给我的？正好，杯子里那点早凉透了。',

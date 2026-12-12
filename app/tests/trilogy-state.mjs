@@ -157,9 +157,19 @@ function walk(chapter, all) {
       equalState(trilogyAdvance(clone(s), chapter, id), s, 'Ordinary advance cannot bypass the tool')
       const untouched = completeTrilogyTool(clone(s), chapter, id)
       const displayedDefaults = trilogyToolDefaults(step.tool)
-      assert.deepEqual(trilogyProgress(untouched, chapter.id).tools[id], { ...displayedDefaults, completed: true },
+      const pet = step.tool.kind === 'pet'
+      if (pet) {
+        equalState(untouched, s, 'PET needs a comparison before unassisted completion')
+        const helped = completeTrilogyTool(clone(s), chapter, id, true)
+        assert.equal(trilogyProgress(helped, chapter.id).stepId, step.tool.next)
+        assert.deepEqual(trilogyProgress(helped, chapter.id).tools[id],
+          { ...displayedDefaults, choice: 'assisted:' + displayedDefaults.choice, completed: true })
+      } else assert.deepEqual(trilogyProgress(untouched, chapter.id).tools[id], { ...displayedDefaults, completed: true },
         'Untouched completion stores the exact defaults displayed by the lab')
-      const values = { value: step.tool.task === 'decay' ? 110 : all ? 55 : 75, secondary: 50,
+      const values = pet ? { ...displayedDefaults, ...{
+        decay: { value: 110 }, coincidence: { secondary: 3 }, fusion: { value: 75 },
+        collimator: { value: 60 }, spect: { value: 50 }, counting: { value: 1 },
+      }[step.tool.task] } : { value: all ? 55 : 75, secondary: 50,
         choice: step.tool.kind === 'mri' ? Object.keys(step.tool.images ?? { T1: 0, T2: 0, FLAIR: 0 }).at(-1) : '线阵' }
       s = updateTrilogyTool(s, chapter.id, id, values)
       assert.deepEqual(trilogyProgress(clone(s), chapter.id).tools[id], values)
@@ -228,6 +238,44 @@ function walk(chapter, all) {
   console.log(`PASS pure state ${chapter.id}: ${all ? 'full-history' : 'direct-neutral'}, ${visited.length} story visits, ${settlements.length} settlements, full quiz/ending/certificate`)
 }
 
+function petCallbacks() {
+  const ch = TRILOGY.ch5
+  const start = initializeTrilogy(base(), ch, 'callbacks')
+  const at = (state, node) => trilogyStep(enterTrilogyNode(clone(state), ch, node), ch)
+  const contact = enterTrilogyNode(start, ch, 'c5_s2_contact')
+  for (const [i, word] of [/折角/, /复查/].entries()) {
+    const option = trilogyStep(contact, ch).choices[i]
+    const s = trilogyChoose(clone(contact), ch, 'c5_s2_contact', option)
+    assert.equal(s.heart, start.heart + 1)
+    assert.equal(s.flags.c5_qian_gift, true)
+    assert.match(at(s, 'c5_s5_qian_3').text, word)
+    equalState(trilogyChoose(clone(s), ch, 'c5_s2_contact', option), s, 'Contact reward once')
+    equalState(enterTrilogyNode(clone(s), ch, 'c5_s2_result_4'), s, 'Seeds once')
+  }
+  const withFlags = flags => ({ ...start, flags })
+  assert.equal(at(start, 'c5_epi_pause').next, 'c5_epi_after_0')
+  const mapOnly = withFlags({ c5_s4_map_done: true })
+  assert.match(at(mapOnly, 'c5_epi_2').text, /路线图/)
+  assert.doesNotMatch(at(mapOnly, 'c5_epi_3').text, /我爸/)
+  assert.equal(at(mapOnly, 'c5_epi_pause').choices, undefined)
+  for (const history of ['c3_xu_query_started', 'c4_father_transfer', 'c5_father_applied']) {
+    assert.match(at(withFlags({ [history]: true }), 'c5_epi_3').text, /我爸/)
+    const options = at(withFlags({ [history]: true }), 'c5_epi_pause').choices
+    assert.deepEqual(options.map(c => c.next), ['c5_epi_4', 'c5_epi_after_0'])
+  }
+  for (const pot of [false, true]) {
+    const s = withFlags({ c5_seed_pot_ready: pot, c5_qian_gift: true, c5_seed_sown: true })
+    for (const node of ['c5_county_sprout', 'c5_county_look_again', 'c5_done']) {
+      assert.equal(at(s, node).image, 'cg_c5_seed_sprout_' + (pot ? 'pot' : 'plain'))
+    }
+  }
+  const pair = enterTrilogyNode(start, ch, 'c5_s2_coincidence')
+  const single = updateTrilogyTool(pair, 'ch5', 'c5_s2_coincidence', { value: 25, secondary: 1, choice: '真符合' })
+  equalState(completeTrilogyTool(clone(single), ch, 'c5_s2_coincidence'), single, 'One detector is insufficient')
+  const compared = updateTrilogyTool(pair, 'ch5', 'c5_s2_coincidence', { value: 25, secondary: 0, choice: '真符合', observed: true })
+  assert.equal(trilogyProgress(completeTrilogyTool(clone(compared), ch, 'c5_s2_coincidence'), 'ch5').stepId, 'c5_s2_pair_done')
+}
+
 function archiveReturn(order) {
   const chapter = TRILOGY.ch5
   let s = initializeTrilogy(base(), chapter, `archive-${order.join('-')}`)
@@ -263,6 +311,7 @@ try {
   for (const chapter of Object.values(TRILOGY)) for (const all of [true, false]) walk(chapter, all)
   archiveReturn(['c5_s1_schedule', 'c5_s1_safety'])
   archiveReturn(['c5_s1_safety', 'c5_s1_schedule'])
+  petCallbacks()
   report.status = 'passed'
 } catch (error) {
   report.status = 'failed'; report.error = error.stack ?? String(error)

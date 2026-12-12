@@ -13,6 +13,10 @@ const fine=emissionFbp(many,64),coarse=emissionFbp(few,4)
 const error=a=>a.reduce((sum,v,i)=>sum+(v-object[i])**2,0)/a.length
 assert(error(fine)<error(coarse),'More views resolve the same activity distribution with fewer streaks')
 const early=accumulatedCounts(1),late=accumulatedCounts(20)
+const spot = image => [-65,-64,-63,-1,0,1,63,64,65].reduce((total,offset) =>
+ total + Math.max(0, image[34 * 64 + 42 + offset]), 0) / 9
+assert(spot(early.image) > 2 * spot(late.image) && spot(object) < .07,
+ 'The tracked speck fades with actual counts, outside both sources')
 assert(early.counts.every((v,i)=>late.counts[i]>=v),'Later exposure includes the earlier events')
 assert(error(late.image)<error(early.image),'Accumulating the same object reduces relative random error')
 assert.deepEqual(accumulatedCounts(20).image,late.image,'Fixed random seed survives repeat rendering')

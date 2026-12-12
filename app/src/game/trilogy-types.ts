@@ -117,7 +117,7 @@ export interface TrilogyProgress {
   phase: 'story' | 'settle' | 'quiz' | 'epilogue' | 'done'
   applied: string[]
   visited: string[]
-  tools: Record<string, { value: number; secondary: number; choice: string; completed?: boolean }>
+  tools: Record<string, { value: number; secondary: number; choice: string; observed?: boolean; completed?: boolean }>
   snapshots: Record<string, { gold: number; skill: number; heart: number; wealth: number }>
   gifts: string[]
   giftReply?: { node: string; person: string; text: string }

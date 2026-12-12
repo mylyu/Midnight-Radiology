@@ -4,7 +4,7 @@ import { completeTrilogyTool, trilogyProgress, updateTrilogyTool } from '../game
 import { imageAsset } from '../lib/image-assets'
 import { useRef } from 'react'
 import { acceptInput } from '../game/input-gate'
-import { trilogyToolDefaults } from '../game/trilogy-tool-defaults'
+import { toolReady, trilogyToolDefaults } from '../game/trilogy-tool-defaults'
 import { trilogyToolActionCopy } from '../game/trilogy-tool-copy'
 import { UltrasoundPhantom, ultrasoundParameters } from './UltrasoundPhantom'
 import { TrilogyUltrasoundLab } from './TrilogyUltrasoundLab'
@@ -24,13 +24,16 @@ export function TrilogyLab({ state, chapter, tool, update }: { state: GameState;
   tool: TrilogyTool; update: (fn: (s: GameState) => GameState) => void }) {
   const p = trilogyProgress(state, chapter.id)!, node = p.stepId
   const ch3 = chapter.id === 'ch3'
-  const doneCopy = trilogyToolActionCopy(chapter.id, tool.task)
-  const assistedCopy = trilogyToolActionCopy(chapter.id, tool.task, true)
+  const teaching = chapter.id === 'ch5' && p.phase === 'epilogue'
+  const doneCopy = teaching ? '听听他看出了什么 →' : trilogyToolActionCopy(chapter.id, tool.task)
+  const assistedCopy = teaching ? '两个人一起试试 →' : trilogyToolActionCopy(chapter.id, tool.task, true)
   const saved = p.tools[node] ?? trilogyToolDefaults(tool)
   const gate = useRef({ until: 0 })
   const set = (patch: Partial<typeof saved>) => update(s => {
     const current = trilogyProgress(s, chapter.id)?.tools[node] ?? trilogyToolDefaults(tool)
-    return updateTrilogyTool(s, chapter.id, node, { ...current, ...patch })
+    const next = { ...current, ...patch }
+    if (tool.kind === 'pet' && toolReady(tool, next)) return updateTrilogyTool(s, chapter.id, node, { ...next, observed: true })
+    return updateTrilogyTool(s, chapter.id, node, next)
   })
   const finish = (assisted: boolean, now: number) => { if (acceptInput(gate.current, now, 500)) update(s => completeTrilogyTool(s, chapter, node, assisted)) }
   const image = tool.images?.[saved.choice] ?? tool.image
@@ -71,7 +74,7 @@ export function TrilogyLab({ state, chapter, tool, update }: { state: GameState;
         {!ch3 && <details><summary>请同事带我看看</summary><p>{tool.help}</p><button onClick={() => finish(true, performance.now())}>一起看过了，回到故事</button></details>}
       </aside>
     </div>}
-    {(course || ch3) && <details className="trilogy-course-help"><summary>{ch3 ? '请梅姐讲讲' : '请同事带我看看'}</summary><p>{tool.help}</p><button onClick={() => finish(true, performance.now())}>{assistedCopy}</button></details>}
-    <footer><button data-trilogy-tool-done className="trilogy-primary" onClick={() => finish(false, performance.now())}>{doneCopy}</button></footer>
+    {(course || ch3) && <details className="trilogy-course-help"><summary>{ch3 ? '请梅姐讲讲' : teaching ? '给他一点提示' : nuclear ? '问问顾老师' : '请同事带我看看'}</summary><p>{tool.help}</p><button onClick={() => finish(true, performance.now())}>{assistedCopy}</button></details>}
+    <footer><button data-trilogy-tool-done className="trilogy-primary" disabled={!toolReady(tool, saved)} onClick={() => finish(false, performance.now())}>{doneCopy}</button></footer>
   </div>
 }

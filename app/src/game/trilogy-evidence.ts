@@ -22,10 +22,10 @@ export const TRILOGY_EVIDENCE: Record<TrilogyId, { flag: string; title: string; 
     { flag: 'c4_receipt_conflict', title: '旧版线索｜回函与旧任务范围不同', body: '历史存档保留：2025旧任务索引与2027“全部删除”回函存在范围缺口；原件已登记，不等于盒子恢复联网。' },
   ],
   ch5: [
-    { flag: 'c5_source_checked', title: 'R-17与用途附件', body: '参与核对的来源、批次和用途附件摘要。原始受控资料由院方保管，玩家没有私自取走病例。' },
-    { flag: 'c5_lei_origin_verified', title: '不是只接过一根线', body: '院内留存提案、接收方批次原件与技术合作记录互相核对，确认小雷主动参与安排旧样本的项目用途。后来断网留证属实，不能替代对此前行为的责任核查。' },
-    { flag: 'c5_sms_resolved', title: '雯雯的提醒', body: '旧工作号码、发送记录与雯雯提供的附件经过核验。“别把盒子还给他们”是保留原件的提醒，不是离线设备复活。' },
-    { flag: 'c5_father_resolved', title: '片上终于有了名字', body: '两院记录与外地家属回复说明父亲离家后转院、在外地生活及失联的经过；2001年去世。属于父亲的复制件已交付，许建平自己的随访仍继续。', image: 'item_father_film' },
+    { flag: 'c5_source_checked', title: 'R-17与用途附件', body: '两份附件的编号都是 R-17。县院留下的那一份，和韩经理签收的那份，用途差了一行。' },
+    { flag: 'c5_lei_origin_verified', title: '不是只接过一根线', body: '合作提案里有小雷的名字。他挑了片子，收了钱。后来拔掉网线、把回执留在县院的人，也是他。' },
+    { flag: 'c5_sms_resolved', title: '雯雯的提醒', body: '那两条短信是雯雯用工作号发的。她怕厂家连盒子一起收走，最后一份回执也就没了。' },
+    { flag: 'c5_father_resolved', title: '片上终于有了名字', body: '许守义1998年转院，2001年病逝。写给儿子的那封信兜了二十八年，终于到了许建平手里。', image: 'item_father_film' },
   ],
 }
 export const TRILOGY_CASE_NAMES: Record<string, string> = {

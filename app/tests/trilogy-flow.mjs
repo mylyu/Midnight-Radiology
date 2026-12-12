@@ -136,7 +136,7 @@ async function walk({ chapter, variant }) {
   async function sceneVisuals(s, step) {
     const p = progress(s)
     await page.locator(`[data-trilogy-node="${p.stepId}"][data-trilogy-phase="${p.phase}"]`).waitFor()
-    const bg = p.viewBg ?? chapter.shifts[p.shift].background
+    const bg = (chapter.id === 'ch5' ? step.bg : undefined) ?? p.viewBg ?? chapter.shifts[p.shift].background
     await page.locator(`[data-scene-background="${bg}"]`).waitFor()
     await imageVisible(bg)
     const person = p.giftReply?.person ?? step.speaker ?? 'sys'
@@ -147,6 +147,15 @@ async function walk({ chapter, variant }) {
       await imageVisible(sprite === 'me' ? `char_${s.gender}` : sprite)
       const patient = /(^pat_|patient|pat_luo|pat_mystery)/.test(sprite)
       if (patient && !seenPortraits.has(sprite)) { seenPortraits.add(sprite); await screen(`patient-${sprite}`) }
+    }
+    if (chapter.id === 'ch5') {
+      const second = !step.closeup && step.sprite2
+      assert.equal(await page.locator('.trilogy-root .sprite-r').count(), second ? 1 : 0, `${p.stepId}: second actor`)
+      if (second) await imageVisible(second)
+      if (step.phone) {
+        await page.locator('.trilogy-communication img[alt="来电头像"]').waitFor()
+        assert.equal(await page.locator('.trilogy-root .sprite-l').count(), 0, 'Remote speaker has only a contact avatar')
+      }
     }
     if (step.image && !step.tool && !step.scan) {
       if (step.closeup) {
@@ -213,6 +222,7 @@ async function walk({ chapter, variant }) {
   async function swipe(s) {
     const p = progress(s), overlay = page.locator('[data-ch2-checkin]')
     await overlay.waitFor()
+    if (chapter.id === 'ch5') assert.equal(await overlay.locator('.ch2-checkin-model').textContent(), 'PET · 05')
     const thumb = await overlay.locator('[data-ch2-checkin-thumb]').boundingBox()
     const path = await overlay.locator('.ch2-checkin-path').boundingBox()
     assert(thumb && path)
@@ -240,7 +250,14 @@ async function walk({ chapter, variant }) {
   async function tool(s, step) {
     const p = progress(s), task = step.tool.task, lab = page.locator('[data-trilogy-lab]')
     await lab.waitFor()
-    await fit(page.locator('[data-trilogy-tool-done]'), `${p.stepId}: tool continuation`, true)
+    const done = lab.locator('[data-trilogy-tool-done]')
+    const pet = chapter.id === 'ch5'
+    if (pet) {
+      await lab.locator(`[data-pet-tool="${task}"]`).waitFor()
+      if (!p.tools[p.stepId]) assert(await done.isDisabled(), `${p.stepId}: compare before continuing`)
+      if (p.phase === 'epilogue') assert.match(await done.innerText(), /听听他/)
+    }
+    await fit(done, `${p.stepId}: tool continuation`, !pet)
     const diagrams = lab.locator('.trilogy-course-view canvas, .trilogy-course-view svg, .trilogy-mri-visuals canvas, .trilogy-mri-visuals svg, [data-ultrasound-phantom]')
     const beforeImage = async () => await diagrams.count()
       ? diagrams.evaluateAll((elements, includeLabels) => elements.map(element => element.tagName.toLowerCase() === 'canvas' ? element.toDataURL()
@@ -262,12 +279,24 @@ async function walk({ chapter, variant }) {
       await lab.locator('img[alt="运动重影示意"]').waitFor()
       await click(lab.getByRole('button', { name: '沟通后必要补采', exact: true }))
       await lab.locator('img[alt="运动重影示意"]').waitFor({ state: 'detached' })
+    } else if (task === 'decay') {
+      const time = lab.getByRole('slider', { name: '等待时间' })
+      await fit(time, 'Decay slider', true)
+      await time.press('Home')
+      await lab.getByRole('img', { name: '氟-18相对活度 100%' }).waitFor()
+      const fullActivity = await beforeImage()
+      await click(lab.getByRole('button', { name: '110 分钟', exact: true }))
+      await lab.getByRole('img', { name: '氟-18相对活度 50%' }).waitFor()
+      await time.press('End')
+      await lab.getByRole('img', { name: '氟-18相对活度 25%' }).waitFor()
+      assert.notEqual(await beforeImage(), fullActivity, 'The decay curve extends as time passes')
     } else if (task === 'coincidence') {
       await click(lab.getByRole('button', { name: '散射符合', exact: true }))
       const timeWindow = lab.getByRole('slider', { name: '符合时间窗' })
       await timeWindow.press('Home')
       const caseBefore = await beforeImage()
       await click(lab.getByRole('button', { name: '记录探测器 A', exact: true }))
+      if (!p.tools[p.stepId]) assert(await done.isDisabled(), 'One detection cannot establish a pair')
       await click(lab.getByRole('button', { name: '记录探测器 B', exact: true }))
       await lab.locator('[data-pet-pair-status="rejected"]').waitFor()
       assert.equal(await lab.locator('[data-pet-lor]').count(), 0, 'Outside the gate there is no recorded response line')
@@ -278,14 +307,54 @@ async function walk({ chapter, variant }) {
     } else if (task === 'fusion') {
       await click(lab.getByRole('button', { name: 'CT', exact: true }))
       await lab.locator('img[alt="同一层CT"]').waitFor()
+      await imageVisible(step.tool.reference)
       await click(lab.getByRole('button', { name: 'PET', exact: true }))
       await lab.locator('img[alt="同一层PET"]').waitFor()
-      await lab.getByRole('slider', { name: '移动摄取叠层' }).press('End')
+      await imageVisible(step.tool.image)
+      await click(lab.getByRole('button', { name: '融合', exact: true }))
+      const move = lab.getByRole('slider', { name: '移动摄取叠层' })
+      await fit(move, 'Fusion layer slider', true)
+      await move.press('End')
       const layer = lab.locator('img[alt="PET摄取层"]')
       await layer.waitFor()
-      assert.match(await layer.getAttribute('style'), /translate\(20%,/)
+      assert.match(await layer.getAttribute('style'), /translate\(6%,/)
       await click(lab.getByRole('button', { name: '恢复原位', exact: true }))
       await layer.waitFor({ state: 'detached' })
+      await imageVisible(step.tool.images['融合'])
+      assert.equal(await move.inputValue(), '50')
+    } else if (task === 'collimator') {
+      const length = lab.getByRole('slider', { name: '准直孔长度' })
+      await fit(length, 'Collimator length', true)
+      await length.press('Home')
+      const open = await beforeImage()
+      const rect = await length.boundingBox()
+      const x = rect.x + rect.width * .38, y = rect.y + rect.height / 2
+      if (mobile) await page.touchscreen.tap(x, y)
+      else await page.mouse.click(x, y)
+      await lab.getByText(/峰分开了/).waitFor()
+      assert.notEqual(await beforeImage(), open, 'Longer holes change accepted rays and detector profile')
+      const pulse = lab.getByRole('button', { name: '看光子怎样变成电脉冲' })
+      if (await pulse.getAttribute('aria-pressed') !== 'true') await click(pulse)
+      await lab.locator('.pet-chain-signal').waitFor()
+    } else if (task === 'spect') {
+      const select = views => click(lab.getByRole('button', { name: `${views} 个方向`, exact: true }))
+      await select(1)
+      const single = await beforeImage()
+      await select(16)
+      await lab.getByRole('img', { name: '16个方向重建' }).waitFor()
+      await lab.locator('canvas[height="16"]').waitFor()
+      assert.notEqual(await beforeImage(), single, 'Side projection and reconstruction replace the single strip')
+    } else if (task === 'counting') {
+      const frame = index => lab.locator('canvas').nth(index).evaluate(canvas => canvas.toDataURL())
+      await click(lab.getByRole('button', { name: '回看第一段', exact: true }))
+      await click(lab.getByRole('button', { name: '再收一段计数', exact: true }))
+      await click(lab.getByRole('button', { name: '固定这段作对照', exact: true }))
+      await lab.getByRole('img', { name: '对照 · 第 2 段' }).waitFor()
+      const reference = await frame(0)
+      await click(lab.getByRole('button', { name: '连收 5 段', exact: true }))
+      await lab.getByRole('img', { name: '累计 7 段重建' }).waitFor()
+      assert.equal(await frame(0), reference, 'Pinned reconstruction stays fixed')
+      assert.notEqual(await frame(1), reference, 'Accumulated events change the live reconstruction')
     } else {
       if (task === 'probe') {
         for (const name of ['线阵', '相控阵', '线阵']) await click(lab.getByRole('button', { name, exact: true }))
@@ -306,20 +375,13 @@ async function walk({ chapter, variant }) {
         lastInput = Date.now()
         if (await diagrams.count()) assert.notEqual(await beforeImage(), endImage, `${task}: actual parameter changes rendered pixels or geometry`)
         const box = await range.boundingBox()
-        const fraction = task === 'decay' ? .5 : .55
+        const fraction = .55
         await quiet()
         if (mobile) await page.touchscreen.tap(box.x + box.width * fraction, box.y + box.height / 2)
         else await page.mouse.click(box.x + box.width * fraction, box.y + box.height / 2)
         lastInput = Date.now()
       }
       if (task === 'echo') await click(lab.getByRole('button', { name: '发出脉冲，扫过四条线', exact: true }))
-      if (task === 'counting') {
-        await click(lab.getByRole('button', { name: '回看第一段', exact: true }))
-        const shortImage = await beforeImage()
-        for (let i = 0; i < 3; i++) await click(lab.getByRole('button', { name: '再收一段计数', exact: true }))
-        await lab.getByText('第 4 / 20 段', { exact: false }).waitFor()
-        assert.notEqual(await beforeImage(), shortImage, 'Additional actual counting changes the same teaching distribution')
-      }
       const courseButtons = lab.locator('.trilogy-course-buttons button, .trilogy-mri-presets button, .trilogy-mri-patterns button')
       if (await courseButtons.count()) {
         const beforeButtons = await beforeImage()
@@ -330,9 +392,14 @@ async function walk({ chapter, variant }) {
     if (!captured.has(`tool:${task}`)) { await screen(`tool-${task}`); captured.add(`tool:${task}`) }
     if (!refreshedTool) { await refreshUnchanged('tool-parameters'); refreshedTool = true }
     const beforeDone = progress(await read())
+    if (pet) {
+      assert.equal(beforeDone.tools[p.stepId].observed, true)
+      assert(await done.isEnabled())
+      await fit(done, `${p.stepId}: enabled tool continuation`, true)
+    }
     // Exercise the visible primary completion control on every viewport. The
     // optional assisted details route is independent and not required to finish.
-    await click(page.locator('[data-trilogy-tool-done]'))
+    await click(done)
     await transition(beforeDone)
     const saved = progress(await read()).tools[p.stepId]
     assert.equal(saved.completed, true)
@@ -359,7 +426,7 @@ async function walk({ chapter, variant }) {
         : all ? choices.find(c => c.tag === 'good') ?? choices[0] : choices.at(-1)
     }
     const button = choice ? page.locator('.choice-in').getByRole('button', { name: choice.text.replaceAll('**', ''), exact: true })
-      : page.locator('.choice-in').getByRole('button', { name: chapter.id === 'ch3' ? '继续交谈 →' : '接着聊 →', exact: true })
+      : page.locator('.choice-in').getByRole('button', { name: chapter.id === 'ch5' ? '💬 继续交谈 →' : chapter.id === 'ch3' ? '继续交谈 →' : '接着聊 →', exact: true })
     await button.waitFor()
     await button.scrollIntoViewIfNeeded()
     await fit(button, `${p.stepId}: chosen answer`, true)
@@ -402,6 +469,10 @@ async function walk({ chapter, variant }) {
       if (p.phase === 'story' && await page.locator('[data-ch2-checkin]').count()) { await swipe(s); continue }
       if (p.phase === 'settle') {
         await page.locator('.trilogy-settlement').waitFor()
+        if (chapter.id === 'ch5') {
+          await page.getByLabel('第五章班后经营', { exact: true }).waitFor()
+          await fit(page.locator('[data-trilogy-next-shift]'), 'Fixed shift action', true)
+        }
         assert(!log.settlements.includes(p.shift), 'Each shift enters settlement once in this walk')
         log.settlements.push(p.shift)
         if (p.shift === 0 || p.shift === 4) {
@@ -427,6 +498,7 @@ async function walk({ chapter, variant }) {
         if (all && p.shift === 0) {
           await click(page.locator('.trilogy-bottom-menu').getByRole('button', { name: '🛒 小卖部', exact: true }))
           await click(page.locator('[data-trilogy-buy="coffee"]'))
+          if (chapter.id === 'ch5') assert(await page.locator('[data-trilogy-buy="coffee"]').isDisabled(), 'One pending coffee')
           await click(page.locator('[data-trilogy-close-overlay]'))
           assert.equal(progress(await read()).pendingCoffee, true)
         }
@@ -444,7 +516,7 @@ async function walk({ chapter, variant }) {
           await click(page.locator('[data-trilogy-quiz-finish]'))
           await transition(p)
         } else {
-          const row = q.questions[q.index], question = chapter.quiz[row.question]
+          const row = q.questions[q.index], question = (chapter.id === 'ch5' ? p.quizContent ?? chapter.quiz : chapter.quiz)[row.question]
           if (row.selected === undefined) {
             const answer = all || q.index % 2 ? question.answer : (question.answer + 1) % question.options.length
             await page.waitForTimeout(950) // The real quiz 900ms presentation guard remains in force.
@@ -489,9 +561,13 @@ async function walk({ chapter, variant }) {
     assert.equal(p.quiz.grade, all ? 'S' : 'C')
     assert(p.visited.includes(chapter.afterQuiz), 'Whole post-quiz ending was traversed')
     if (chapter.id === 'ch5') {
-      assert(p.visited.includes('c5_county_sprout'), 'The chapter closes on the seeds sprouting')
+      const lesson = done.flags.c5_teach_angles ? 'spect' : 'counting'
+      assert.deepEqual(log.tools.map(tool => tool.task), ['decay', 'coincidence', 'fusion', 'collimator', 'spect', 'counting', lesson])
+      assert.deepEqual(p.visited.slice(-3), ['c5_county_sprout', 'c5_county_look_again', 'c5_done'], 'A last look at the window before the title')
       assert(done.flags.c5_qian_gift && done.flags.c5_seed_sown)
       assert.equal(done.flags.c5_seed_pot_ready, undefined, 'The ending works with a household container')
+      await page.getByLabel('第五章全章汇总', { exact: true }).waitFor()
+      assert.equal(await page.locator('.trilogy-award').count(), 0, 'Final medal clears before the certificate')
     }
     assert(checkedGuard)
     if (hasTools) { assert(refreshedTool); assert(log.tools.length > 0) }
