@@ -5,6 +5,7 @@ import { assetUrl } from '../lib/chapter-assets'
 import { imageAsset } from '../lib/image-assets'
 import { CH2_CT_GANTRY_CLIP, CH2_CT_MOTION, ch2CtBedPosition } from '../game/ch2-ct-motion'
 import { MRI_SCAN_ART } from '../game/mri-scan-art'
+import { NuclearScanMonitor } from './NuclearScanMonitor'
 import './Ch2ScanOverlay.css'
 import './TrilogyScan.css'
 
@@ -77,12 +78,14 @@ export function TrilogyScan({ scan, node, startedAt, muted, onDone }: {
       <h2>{scan.label}</h2>
       <div className="trilogy-scan-pictures">
         <Device kind={scan.kind} progress={progress} mriRegion={scan.mriRegion} mriModel={scan.mriModel} positioningImage={scan.positioningImage} />
-        <div className="trilogy-scan-monitor" aria-label="采集数据传回工作站">
-          {scan.image ? <img src={imageAsset(scan.image)} alt="采集中的切面" style={{ opacity: Math.min(1, progress * 1.6) }} />
-            : <div className="trilogy-scan-data-grid" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ opacity: progress > i / 18 ? .8 : .1 }} />)}</div>}
-          <span className="trilogy-scan-sweep" style={{ top: `${progress * 96}%` }} />
-          <small>{scan.kind === 'ultrasound' ? '实时切面' : '数据接收中'}</small>
-        </div>
+        {scan.kind === 'pet' || scan.kind === 'spect'
+          ? <NuclearScanMonitor kind={scan.kind} progress={progress} />
+          : <div className="trilogy-scan-monitor" aria-label="采集数据传回工作站">
+            {scan.image ? <img src={imageAsset(scan.image)} alt="采集中的切面" style={{ opacity: Math.min(1, progress * 1.6) }} />
+              : <div className="trilogy-scan-data-grid" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ opacity: progress > i / 18 ? .8 : .1 }} />)}</div>}
+            <span className="trilogy-scan-sweep" style={{ top: `${progress * 96}%` }} />
+            <small>{scan.kind === 'ultrasound' ? '实时切面' : '数据接收中'}</small>
+          </div>}
       </div>
       {distressActive && distress && <div className="trilogy-scan-distress" role="alert" data-scan-distress-panel>
         <span className="trilogy-scan-distress-call" aria-hidden="true"><i /><b>呼</b></span>

@@ -193,6 +193,8 @@ async function walk({ chapter, variant }) {
     assert.equal(await scan.getAttribute('data-scan-kind'), step.scan.kind)
     if (chapter.id === 'ch5') {
       assert.equal(await scan.locator('.ch2-scan-controls').count(), 0, 'Nuclear acquisitions have no machine loop')
+      await fit(scan.locator(`[data-nuclear-monitor="${step.scan.kind}"] svg`), 'Nuclear detector monitor')
+      assert.equal(await scan.locator('.trilogy-scan-data-grid,.trilogy-scan-sweep').count(), 0, 'No MRI grid during nuclear acquisition')
       if (step.scan.kind === 'spect') {
         await imageVisible(step.scan.positioningImage)
         await fit(scan.getByRole('img', { name: '方姨足跟位于双探头之间' }), 'SPECT positioning')
