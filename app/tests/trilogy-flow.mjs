@@ -445,6 +445,21 @@ async function walk({ chapter, variant }) {
   }
   async function storyChoice(s, step) {
     const p = progress(s), choices = (step.choices ?? []).filter(c => !c.next.startsWith('@') && condOk(s, c.cond))
+    if (chapter.id === 'ch5' && p.stepId === 'c5_jun_q') {
+      const photo = page.locator('[data-inspectable] > img')
+      const picture = await photo.boundingBox(), box = await page.locator('.dialog-box').boundingBox()
+      assert(picture.y + picture.height <= box.y, 'The dialogue leaves the full comparison visible')
+      const expand = page.locator('.figure-enlarge')
+      await fit(expand, 'Enlarge the bone scan and FDG PET pair', true)
+      await click(expand)
+      const viewer = page.locator('dialog.figure-viewer[open]')
+      assert.equal(await viewer.locator('img').getAttribute('src'), await photo.getAttribute('src'))
+      await click(viewer.getByRole('button', { name: '放大', exact: true }))
+      assert.equal(await viewer.locator('output').textContent(), '2×')
+      await click(viewer.getByRole('button', { name: '关闭' }))
+      await viewer.waitFor({ state: 'detached' })
+      assert.deepEqual(progress(await read()), p, 'Inspecting the image cannot answer or advance')
+    }
     const giftButtons = page.locator('.choice-in button').filter({ hasText: /把奶茶递过去|拆开零食一起吃/ })
     if (all && await giftButtons.count()) {
       await page.waitForFunction(() => [...document.querySelectorAll('.choice-in button')].some(b => /把奶茶递过去|拆开零食一起吃/.test(b.textContent) && b.getAttribute('aria-disabled') === 'false'))

@@ -131,10 +131,10 @@
  .trilogy-root:is([data-trilogy=ch4],[data-trilogy=ch5]) .trilogy-story-image { width:calc(100% - 1rem); }
  .trilogy-root[data-trilogy=ch4] .trilogy-story-image:is([data-story-image-id^="mri_real"],[data-story-image-id="mri_c4_basic_contrast_v1"]) { width:calc(100% - 1rem); }
  /* On a phone, keep a small colleague below the medical image, never over it. */
- .trilogy-root:is([data-trilogy=ch4],[data-trilogy=ch5]):has(.sprite-l,.sprite-r) .trilogy-story-image { height:max(0px,calc(100% - var(--trilogy-header-height,76px) - var(--trilogy-dialog-height,14rem) - 118px)); }
- .trilogy-root:is([data-trilogy=ch4],[data-trilogy=ch5]):has(.trilogy-story-image) :is(.sprite-l,.sprite-r) { height:90px !important; bottom:calc(var(--trilogy-dialog-height,14rem) + 8px) !important; }
+ .trilogy-root[data-trilogy=ch4]:has(.sprite-l,.sprite-r) .trilogy-story-image { height:max(0px,calc(100% - var(--trilogy-header-height,76px) - var(--trilogy-dialog-height,14rem) - 118px)); }
+ .trilogy-root[data-trilogy=ch4]:has(.trilogy-story-image) :is(.sprite-l,.sprite-r) { height:90px !important; bottom:calc(var(--trilogy-dialog-height,14rem) + 8px) !important; }
  .trilogy-story-object { width:calc(100% - 2rem); height:max(0px,calc(100% - var(--trilogy-header-height,76px) - var(--trilogy-dialog-height,14rem) - 140px)); }
- .trilogy-root:is([data-trilogy=ch3],[data-trilogy=ch5]):has(.trilogy-story-object) :is(.sprite-l,.sprite-r) { height:104px !important; bottom:calc(var(--trilogy-dialog-height,14rem) + 8px) !important; }
+ .trilogy-root[data-trilogy=ch3]:has(.trilogy-story-object) :is(.sprite-l,.sprite-r) { height:104px !important; bottom:calc(var(--trilogy-dialog-height,14rem) + 8px) !important; }
  .trilogy-root[data-trilogy=ch3]:has(.trilogy-story-object) .sprite-l { left:.75rem !important; }
  .trilogy-root[data-trilogy=ch3]:has(.trilogy-story-object) .sprite-r { right:.75rem !important; }
  .trilogy-root[data-trilogy=ch3] .trilogy-story-image { width:calc(100% - 1.5rem); }

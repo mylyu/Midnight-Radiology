@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import type { TrilogyStep, TrilogyTool } from '../game/trilogy-types'
 import { toolReady, type petActions, type PetAction } from '../game/trilogy-tool-defaults'
 import { imageAsset } from '../lib/image-assets'
+import { StoryFigurePanel } from './StoryFigurePanel'
 import {
   accumulatedCounts, collimatedProfile, countingControlValue, countingSegment,
   COUNT_SEGMENTS, emissionFbp, emissionProjections, fitsCoincidenceWindow, fluorine18Remaining,
@@ -103,24 +104,23 @@ export function StoryFigure({ figure }: { figure: NonNullable<TrilogyStep['nucle
   if (figure === 'front' || figure === 'side') {
     const offset = figure === 'side' ? size : 0
     const profile = emissionProjections(object, 2).subarray(offset, offset + size)
-    return <div className="trilogy-story-image">
+    return <StoryFigurePanel inspect label={`${figure === 'front' ? '正面' : '侧面'}投影 · 探头收到的信号`}>
       <svg viewBox="0 0 320 122" role="img" aria-label="探头各位置收到的计数" className="w-full h-full min-h-0 max-h-60">
         <rect width="320" height="122" rx="8" fill="#071222" />
         {Array.from(profile, (v, i) => <rect key={i} x={16 + i * 4.5} y={104 - v * 5} width="4" height={v * 5} fill="#fbbf24" />)}
         <path d="M16 104h288" stroke="#94a3b8" />
       </svg>
-      <span>{figure === 'front' ? '正面' : '侧面'}投影 · 探头收到的信号</span>
-    </div>
+    </StoryFigurePanel>
   }
   if (figure === 'few' || figure === 'many') {
     const n = figure === 'few' ? 1 : COUNT_SEGMENTS
-    return <div className="trilogy-story-image">
+    return <StoryFigurePanel inspect label="累计计数">
       <div className="trilogy-nuclear-panels pet-count-panels min-h-0">
         <Heatmap trackSpot values={accumulatedCounts(n).image} label={`同一模体 · 累计 ${n} 段`} />
       </div>
-    </div>
+    </StoryFigurePanel>
   }
-  return <div className="trilogy-story-image">
+  return <StoryFigurePanel inspect label="左心室短轴 · 心电门控">
     <svg viewBox="0 0 380 178" role="img" aria-label="心电门控下左心室从舒张到收缩的变化" className="h-full w-full min-h-0 max-h-80">
       <rect width="380" height="178" rx="12" fill="#071222" />
       <g fill="#fbbf24" stroke="#fb7185" strokeWidth="3">
@@ -135,8 +135,7 @@ export function StoryFigure({ figure }: { figure: NonNullable<TrilogyStep['nucle
         <text x="68" y="150">舒张末</text><text x="190" y="150" fill="#5eead4">一个心动周期</text><text x="312" y="150">收缩末</text>
       </g>
     </svg>
-    <span>左心室短轴 · 心电门控</span>
-  </div>
+  </StoryFigurePanel>
 }
 
 type Guided = PanelProps & { target: ReturnType<typeof nextTarget> }

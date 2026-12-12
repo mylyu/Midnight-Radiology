@@ -24,6 +24,7 @@ import { EchoDopplerSpectrum } from './EchoDopplerSpectrum'
 import { MriPulsationImage } from './MriPulsationImage'
 import { TRILOGY_DOCUMENTS } from '../game/trilogy-documents'
 import { TrilogyDocument } from './TrilogyDocument'
+import { StoryFigurePanel } from './StoryFigurePanel'
 import { ch4ContactName, TRILOGY_COMMUNICATION_CUES } from '../game/trilogy-communications'
 import { TRILOGY_EVIDENCE, TRILOGY_CASE_NAMES } from '../game/trilogy-evidence'
 import { isTrilogyPlayable } from '../game/chapter-availability'
@@ -275,7 +276,8 @@ export function TrilogyScreen({ state, chapter, update, onExit, renderText }: Pr
       {raw.nuclearFigure && <NuclearIllustration figure={raw.nuclearFigure} />}
       {raw.image && !raw.tool && !raw.scan && (raw.closeup
         ? <LdctCinematic key={chapter.id === 'ch5' ? raw.image : node} scene={{ id: node, image: raw.image, alt: raw.imageLabel ?? '剧情特写', motion: raw.cameraMotion ?? 'push' }} />
-        : <div className={objectImage ? 'trilogy-story-object' : 'trilogy-story-image'} data-story-image-id={raw.image} data-two-portraits={objectImage && !!sprite && !!raw.sprite2 || undefined}>
+        : <StoryFigurePanel key={node} image={raw.image} label={raw.imageLabel} object={objectImage}
+            twoPortraits={objectImage && !!sprite && !!raw.sprite2} inspect={chapter.id === 'ch5'}>
           {raw.propIndex !== undefined
             ? <svg role="img" aria-label={raw.imageLabel} viewBox="0 0 1 1" className="w-full h-full max-w-64 max-h-64 place-self-center">
                 <svg width="1" height="1" overflow="hidden">
@@ -285,8 +287,7 @@ export function TrilogyScreen({ state, chapter, update, onExit, renderText }: Pr
             : TRILOGY_DOCUMENTS[raw.image] ? <TrilogyDocument id={raw.image} /> : raw.image === 'mri_real_motion_ghost_v1' ? <MriPulsationImage /> : echoSpectrum
             ? <div className="trilogy-echo-pair"><img src={imageAsset(raw.image)} alt={raw.imageLabel ?? '心脏彩色多普勒'} className="pixel" /><EchoDopplerSpectrum /></div>
             : <img src={imageAsset(raw.image)} alt={raw.imageLabel ?? (objectImage ? '物品' : '剧情图像')} className="pixel" />}
-          {raw.imageLabel && <span>{raw.imageLabel}</span>}
-        </div>)}
+        </StoryFigurePanel>)}
       {sprite && !raw.closeup && <DialoguePortrait className="pointer-events-none" src={imageAsset(sprite === 'me' ? `char_${state.gender}` : sprite)} alt={person?.name ?? '人物'} />}
       {raw.sprite2 && !raw.closeup && <DialoguePortrait className="pointer-events-none" side="right" src={imageAsset(raw.sprite2)} alt="同场人物" />}
       {(raw.communication || phoneSprite) && <div className="trilogy-communication absolute top-12 right-4 portrait:top-[4.5rem] portrait:right-2 portrait:px-2 portrait:py-1 portrait:gap-2 z-30 flex items-center gap-3 bg-slate-900/90 border-2 border-emerald-600 rounded-xl px-3 py-2 shadow-2xl">

@@ -1,0 +1,86 @@
+/* The picture uses the whole available column, regardless of caption width. */
+.trilogy-root [data-inspectable] {
+  grid-template-columns: minmax(0,1fr);
+  justify-items: center;
+}
+.trilogy-root [data-inspectable]>img { image-rendering:auto; }
+.trilogy-root [data-inspectable]>.figure-enlarge {
+  pointer-events:auto; display:flex; align-items:center; justify-content:center; gap:.5rem;
+  max-width:100%; min-height:36px; padding:3px 10px; cursor:zoom-in;
+  border:1px solid #496578; background:#0b172beb; color:#e2e8f0; border-radius:8px;
+  font-size:12px; line-height:1.35;
+}
+.trilogy-root .figure-enlarge>span { padding:0; background:none; text-align:left; }
+.figure-enlarge>strong { color:#76e7d7; white-space:nowrap; }
+/* At a question, tapping the picture itself is also safe. Elsewhere the
+   surrounding scene still advances with one tap as usual. */
+.trilogy-root:has(.choice-in) [data-inspectable]>.figure-enlarge::before {
+  content:""; position:absolute; inset:0;
+}
+.trilogy-root .figure-viewer[open] {
+  position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none;
+  margin:0; border:0; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  display:grid; grid-template-rows:auto minmax(0,1fr); background:#020711; color:#e2e8f0; cursor:auto;
+}
+.figure-viewer::backdrop { background:#020711; }
+.figure-actions {
+  display:flex; align-items:center; gap:6px; background:#101d30; border-bottom:1px solid #40546b;
+  padding:6px 8px; font-size:13px; line-height:1.35;
+}
+.figure-actions strong { flex:1; font-weight:500; }
+.figure-actions button {
+  min-width:42px; min-height:42px; padding:0 10px; font-size:18px; cursor:pointer;
+  border:1px solid #4b627c; border-radius:7px; background:#1e3046;
+}
+.figure-actions button:last-child { font-size:14px; color:#80ebdc; }
+.figure-actions button:disabled { opacity:.45; }
+.figure-viewport { min-width:0; overflow:auto; overscroll-behavior:contain; touch-action:pan-x pan-y; }
+.figure-sheet { display:grid; place-items:center; grid-template: minmax(0,1fr) / minmax(0,1fr); cursor:zoom-in; }
+.figure-sheet>img,.figure-sheet>svg,.figure-sheet>.trilogy-nuclear-panels {
+  width:100%; height:100%; max-width:none; max-height:none; object-fit:contain; image-rendering:auto;
+}
+.figure-sheet>.trilogy-document { width:min(95%,540px); cursor:auto; zoom:var(--figure-scale); }
+
+/* Keep the actors beside the caption, instead of reserving a second row
+   below the image for their full-height portraits on a narrow phone. */
+@media (max-width: 680px) and (orientation:portrait), (max-height:620px) {
+  .trilogy-root[data-trilogy=ch5]:has([data-inspectable])>.dialog-wrap { padding:8px 10px !important; }
+  .trilogy-root[data-trilogy=ch5]:has([data-inspectable])>.dialog-wrap>.dialog-box {
+    padding:14px 12px 10px !important; min-height:0 !important;
+    max-height: min(48dvh, calc(100dvh - var(--trilogy-header-height,76px) - 170px)) !important;
+    overflow-y:auto;
+  }
+  .trilogy-root[data-trilogy=ch5]:has([data-inspectable])>.dialog-wrap>.dialog-box>span:first-child {
+    position:static; display:inline-block; padding:1px 6px; font-size:12px; margin-bottom:3px;
+  }
+  .trilogy-root[data-trilogy=ch5]:has([data-inspectable]) .dialog-box p {
+    min-height:0 !important; line-height:1.45 !important; font-size:1rem !important;
+  }
+  .trilogy-root[data-trilogy=ch5]:has([data-inspectable]) .choice-in { gap:6px; margin-top:10px; max-height:none; }
+  .trilogy-root[data-trilogy=ch5]:has([data-inspectable]) .choice-in button {
+    padding:7px 9px !important; min-height:43px; font-size:.95rem !important; line-height:1.35;
+  }
+}
+@media (max-width:680px) and (orientation:portrait) {
+  .trilogy-root[data-trilogy=ch5]:has([data-inspectable])>[data-inspectable] {
+    width:calc(100% - 16px); height:max(0px,calc(100% - var(--trilogy-header-height,76px) - var(--trilogy-dialog-height,14rem) - 16px));
+    grid-template-rows:minmax(0,1fr) minmax(42px,auto); gap:4px;
+  }
+  .trilogy-root[data-trilogy=ch5]:has([data-inspectable]) :is(.sprite-l,.sprite-r) {
+    width:42px; height:42px !important; bottom:calc(var(--trilogy-dialog-height,14rem) + 8px) !important;
+    object-fit:cover; object-position:top; border-radius:8px; background:#112139eb; border:1px solid #52677c;
+  }
+  .trilogy-root[data-trilogy=ch5]:has([data-inspectable]) .sprite-l { left:8px !important; }
+  .trilogy-root[data-trilogy=ch5]:has([data-inspectable]) .sprite-r { right:8px !important; }
+  .trilogy-root[data-trilogy=ch5]:has(.sprite-l,.sprite-r) [data-inspectable]>.figure-enlarge {
+    max-width:calc(100% - 96px); min-height:42px; padding:3px 6px;
+  }
+}
+@media (max-height:620px) and (orientation:landscape) {
+  .trilogy-root[data-trilogy=ch5]:has([data-inspectable])>.dialog-wrap>.dialog-box {
+    max-height:42dvh !important; padding:7px 10px !important;
+  }
+  .trilogy-root[data-trilogy=ch5]:has([data-inspectable]) .dialog-box p { font-size:.88rem !important; }
+  .trilogy-root[data-trilogy=ch5]:has([data-inspectable]) .choice-in { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); }
+  .trilogy-root[data-trilogy=ch5]:has([data-inspectable]) .choice-in button { font-size:.84rem !important; padding:5px 7px !important; }
+}
