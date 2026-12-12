@@ -28,6 +28,7 @@ export const TRILOGY_COMMUNICATION_CUES: Record<string, 'call' | 'sms'> = {
   c4_wrap_1: 'sms', c4_wrap_research_0: 'sms',
 
   c5_apply_0: 'call', c5_training_depart_2: 'sms', c5_noodle_0: 'call',
+  c5_r17_note_1: 'sms', c5_r17_call_0: 'call', c5_r17_reply_0: 'sms', c5_r17_list_1: 'sms',
   c5_s3_meeting_0: 'call', c5_s3_sms_0: 'call', c5_s4_0: 'call', c5_s5_qian_0: 'call', c5_epi_after_6: 'call',
   c5_s2_postcard_2: 'sms', c5_s3_postcard_2: 'sms', c5_s5_postcard_2: 'sms', c5_seed_pot_1: 'call', c5_county_seed_text: 'sms',
 }

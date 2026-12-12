@@ -23,7 +23,7 @@ export const TRILOGY_EVIDENCE: Record<TrilogyId, { flag: string; title: string; 
   ],
   ch5: [
     { flag: 'c5_source_checked', title: 'R-17与用途附件', body: '两份附件的编号都是 R-17。县院留下的那一份，和韩经理签收的那份，用途差了一行。' },
-    { flag: 'c5_lei_origin_verified', title: '不是只接过一根线', body: '合作提案里有小雷的名字。他挑了片子，收了钱。后来拔掉网线、把回执留在县院的人，也是他。' },
+    { flag: 'c5_lei_origin_verified', title: '小雷的两份记录', body: '首版提案、导出清单和付款记录指向小雷。他挑了片子，收过钱。后来他也参与了断网和保留回执。' },
     { flag: 'c5_sms_resolved', title: '雯雯的提醒', body: '那两条短信是雯雯用工作号发的。她怕厂家连盒子一起收走，最后一份回执也就没了。' },
     { flag: 'c5_father_resolved', title: '片上终于有了名字', body: '许守义1998年转院，2001年病逝。写给儿子的那封信兜了二十八年，终于到了许建平手里。', image: 'item_father_film' },
   ],

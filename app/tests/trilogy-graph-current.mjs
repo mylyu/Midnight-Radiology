@@ -93,6 +93,7 @@ const expectedCommunicationCues = {
   ],
   ch5: [
     'c5_apply_0', 'c5_county_seed_text', 'c5_epi_after_6', 'c5_noodle_0',
+    'c5_r17_call_0', 'c5_r17_list_1', 'c5_r17_note_1', 'c5_r17_reply_0',
     'c5_s2_postcard_2', 'c5_s3_meeting_0', 'c5_s3_postcard_2', 'c5_s3_sms_0',
     'c5_s4_0', 'c5_s5_postcard_2', 'c5_s5_qian_0', 'c5_seed_pot_1', 'c5_training_depart_2',
   ],
@@ -101,6 +102,8 @@ assert.deepEqual([...TRILOGY_NARRATED_COMMUNICATION_CUES], [])
 for (const [node, type, person] of [
   ['c5_apply_0', 'call', 'chen'], ['c5_training_depart_2', 'sms', 'wu'],
   ['c5_noodle_0', 'call', 'chen'], ['c5_s3_meeting_0', 'call', 'lei'],
+  ['c5_r17_note_1', 'sms', 'lei'], ['c5_r17_call_0', 'call', 'han'],
+  ['c5_r17_reply_0', 'sms', 'lei'], ['c5_r17_list_1', 'sms', 'han'],
 ]) {
   const contact = TRILOGY.ch5.characters[person].sprite
   assert(contact)

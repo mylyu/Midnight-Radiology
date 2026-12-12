@@ -230,9 +230,16 @@ function walk(chapter, all) {
   assert(p.visited.includes(chapter.afterQuiz), 'Actual after-quiz ending was played')
   if (chapter.id === 'ch5') {
     assert.deepEqual(scans, ['c5_s2_acquire', 'c5_heel_6', 'c5_s4_acquire'])
-    const rounds = ['c5_noodle_0', 'c5_lin_1', 'c5_s2_acquire', 'c5_heel_6', 'c5_rib_read_0',
-      'c5_jun_4', 'c5_s4_acquire', 'c5_suv_chat_1', 'c5_heart_2', 'c5_heart_10', 'c5_coach_q']
+    const rounds = ['c5_noodle_0', 'c5_r17_note_1', 'c5_lin_q', 'c5_s2_acquire', 'c5_qian_home',
+      'c5_qian_pickup_1', 'c5_heel_6', 'c5_recon_10', 'c5_rib_read_0', 'c5_r17_q', 'c5_r17_hangup',
+      'c5_xu_again', 'c5_jun_q', 'c5_jun_seat_1', 'c5_s4_acquire', 'c5_s4_read_q', 'c5_suv_chat_1',
+      'c5_heart_q', 'c5_heart_5', 'c5_heart_10', 'c5_coach_q', 'c5_r17_update',
+      all ? 'c5_r17_reply_0' : 'c5_r17_list_0']
     assert.deepEqual(visited.filter(node => rounds.includes(node)), rounds, 'New cases and functional imaging in order')
+    assert.equal(visited.includes(all ? 'c5_r17_list_0' : 'c5_r17_reply_0'), false)
+    assert.equal(visited.includes('c5_epi_after_2'), false, 'Do not repeat the old audit epilogue')
+    assert.equal(!!s.flags.c5_source_checked, all, 'The conference alone does not read the attachments')
+    assert.equal(s.badges.includes('c5_old_message'), all, 'Anonymous message reward stays optional')
     assert.deepEqual(tools.map(node => chapter.steps[node].tool.task), ['decay', 'coincidence', 'fusion', 'collimator', 'spect', 'counting'])
     const lesson = all ? 'c5_county_counts' : 'c5_county_angles'
     const start = visited.indexOf(lesson)
@@ -272,6 +279,26 @@ function petCallbacks() {
   const ch = TRILOGY.ch5
   const start = initializeTrilogy(base(), ch, 'callbacks')
   const at = (state, node) => trilogyStep(enterTrilogyNode(clone(state), ch, node), ch)
+  assert.equal(at(start, 'c5_qian_home').speaker, 'qian')
+  const promised = enterTrilogyNode(clone(start), ch, 'c5_qian_promise_1')
+  assert.equal(at(promised, 'c5_qian_home').speaker, 'me')
+  assert.equal(at(start, 'c5_s5_review_5').next, 'c5_s5_end', 'An old save without the call does not invent a choice')
+  assert.equal(at(start, 'c5_r17_update').next, 'c5_s5_end')
+  assert.match(at(start, 'c5_qian_pickup_1').text, /孕妇/)
+  assert.match(at(start, 'c5_qian_pickup_3').text, /人多/)
+  assert.match(at(start, 'c5_heart_5').text, /SPECT.*便宜/)
+  for (const [question, target] of [['c5_lin_q', 'c5_lin_bladder'], ['c5_jun_q', 'c5_jun_diff'],
+    ['c5_s4_read_q', 'c5_xu_left'], ['c5_heart_q', 'c5_heart_reversible']]) {
+    const entry = enterTrilogyNode(clone(start), ch, question)
+    const step = trilogyStep(entry, ch)
+    assert(step.image && step.choices.some(c => c.next === target))
+    for (const option of step.choices) {
+      const next = trilogyChoose(clone(entry), ch, question, option)
+      assert.equal(trilogyStep(next, ch).image, step.image, question + ': feedback keeps the patient image')
+      assert.equal(next.skill, entry.skill + Number(option.next === target))
+      equalState(enterTrilogyNode(clone(next), ch, option.next), next, 'Reload never grants a second point')
+    }
+  }
   assert.doesNotMatch(at(start, 'c5_s2_1').text, /是你啊/)
   assert.match(at({ ...start, dlc: { ...start.dlc, dr: { served: ['p_qian'] } } }, 'c5_s2_1').text, /是你啊/)
   assert.equal(at(start, 'c5_heel_0').sprite, ch.characters.daughter.sprite)

@@ -1,5 +1,12 @@
 # 第五章《微光》病例图出处
 
+## 2026-12-12 病例对白核对
+
+- 老钱这次的 FDG 检查沿用[北京清华长庚医院的离院安排](https://www.btch.edu.cn/ksdh/yjb/hyxk/jkjy_hyxk/87120.htm)，儿子单独接人，当天避开人群，先用视频给孙女讲故事。方姨的骨显像另按[广东省人民医院的检查说明](https://www.gdghospital.org.cn/inspect/info_itemid_66340.html)安排当天接送。
+- 秦姨比较心肌灌注检查的两张收费单。顾老师结合当地可及性讲 SPECT 通常费用较低，未设固定价格。参见[心肌灌注影像综述](https://pmc.ncbi.nlm.nih.gov/articles/PMC12079752/)。
+
+## 影像来源
+
 本轮新增 5 组、9 张 WebP，共 178,604 字节。下列原图均由各文作者享有版权，按 [Creative Commons 署名 4.0 国际许可（CC BY 4.0）](https://creativecommons.org/licenses/by/4.0/) 使用。游戏按场景选取原图或裁出指定分图，按需等比缩放并压缩为 WebP。人物姓名和对白为剧情创作。表内为资源 ID，文件名另含内容哈希。
 
 ## 足踝骨显像
