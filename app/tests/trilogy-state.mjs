@@ -293,18 +293,30 @@ function petCallbacks() {
   assert.match(at(start, 'c5_qian_pickup_1').text, /孕妇/)
   assert.match(at(start, 'c5_qian_pickup_3').text, /人多/)
   assert.match(at(start, 'c5_heart_5').text, /SPECT.*便宜/)
-  for (const [question, target] of [['c5_lin_q', 'c5_lin_bladder'], ['c5_jun_q', 'c5_jun_diff'],
+  for (const [question, target] of [['c5_heel_q', 'c5_heel_located'], ['c5_coach_q', 'c5_coach_found'],
+    ['c5_lin_q', 'c5_lin_bladder'], ['c5_jun_q', 'c5_jun_diff'],
     ['c5_s4_read_q', 'c5_xu_left'], ['c5_heart_q', 'c5_heart_reversible']]) {
     const entry = enterTrilogyNode(clone(start), ch, question)
     const step = trilogyStep(entry, ch)
     assert(step.image && step.choices.some(c => c.next === target))
+    assert.equal(step.choices.length, 2, question + ': choose between two readings')
     for (const option of step.choices) {
+      assert.doesNotMatch(option.next, /_(guide|help)$/)
+      assert.doesNotMatch(option.text, /帮我认|带我认|请顾老师|您带我/)
       const next = trilogyChoose(clone(entry), ch, question, option)
       assert.equal(trilogyStep(next, ch).image, step.image, question + ': feedback keeps the patient image')
       assert.equal(next.skill, entry.skill + Number(option.next === target))
       equalState(enterTrilogyNode(clone(next), ch, option.next), next, 'Reload never grants a second point')
     }
   }
+  for (const old of ['c5_heel_help', 'c5_lin_guide', 'c5_xu_guide', 'c5_jun_guide', 'c5_heart_guide']) {
+    const saved = enterTrilogyNode(clone(start), ch, old)
+    const step = trilogyStep(saved, ch)
+    assert(step.image && ch.steps[step.next], old + ': pre-change feedback still has an exit')
+    assert.equal(saved.skill, start.skill)
+  }
+  assert.equal(ch.steps.c5_s4_attenuation_1.next, 'c5_s4_read_ac')
+  assert.equal(ch.steps.c5_xu_reverse.next, 'c5_s4_read_ac')
   assert.doesNotMatch(at(start, 'c5_s2_1').text, /是你啊/)
   assert.match(at({ ...start, dlc: { ...start.dlc, dr: { served: ['p_qian'] } } }, 'c5_s2_1').text, /是你啊/)
   assert.equal(at(start, 'c5_heel_0').sprite, ch.characters.daughter.sprite)

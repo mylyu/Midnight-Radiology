@@ -66,6 +66,13 @@ for (const [id, chapter] of Object.entries(TRILOGY)) {
       assert.equal(steps[node].scan.sound, undefined, `${node}: no synthetic scanner loop`)
     }
     assert.equal(steps.c5_heel_6.scan.positioningImage, 'cg_c5_spect_scan')
+    for (const id of ['c5_s2_food_0', 'c5_s2_postcard_0', 'c5_s3_ning_0', 'c5_s4_map_0', 'c5_county_seed_time']) {
+      assert.equal(steps[id].bg, 'ch2_bg_breakroom_day', id)
+    }
+    for (const id of ['c5_s3_postcard_0', 'c5_county_sow']) assert.equal(steps[id].bg, 'bg_breakroom', id)
+    assert.equal(steps.c5_epi_after_5.bg, 'bg_pet_center_day_v2')
+    assert.equal(steps.c5_epi_after_6.bg, 'bg_ctcontrol_ready')
+    for (const id of ['c5_pro_3', 'c5_s2_postcard_0', 'c5_epi_after_6']) assert.match(steps[id].text, /田头技术大学/)
     assert.equal(Object.values(steps).filter(step => step.tool).length, coreTasks.ch5.length, 'One exercise per task')
     for (const node of ['c5_county_counts', 'c5_county_angles']) {
       assert.equal(steps[node].tool, undefined, `${node}: county follow-up stays in the scene`)
