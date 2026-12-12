@@ -35,6 +35,7 @@ for (const [id, badge, window, echo, hint] of [
   assert(!shop(used).includes(id))
   for (let i = 0; i < 10 && trilogyProgress(used, 'ch5').stepId !== hub; i++) {
     const node = trilogyProgress(used, 'ch5').stepId
+    assert(!trilogyStep(used, CH5).image, node + ': keep shop thumbnails out of dialogue')
     used = save(trilogyAdvance(used, CH5, node))
   }
   assert.equal(trilogyProgress(used, 'ch5').stepId, hub)
@@ -43,6 +44,7 @@ for (const [id, badge, window, echo, hint] of [
   assert.deepEqual(trilogyChoose(used, CH5, hub, option), used)
   assert.deepEqual(trilogyBuy(used, CH5, id), used)
   assert.match(read(used, echo), hint)
+  assert(!trilogyStep(park(used, 4, echo), CH5).image, echo + ': recall the gift through dialogue')
   if (id === 'c5_fruit') {
     const both = { ...used, flags: { ...used.flags, c5_s4_map_done: true } }
     assert.match(read(both, echo), /路线图.*葡萄/)

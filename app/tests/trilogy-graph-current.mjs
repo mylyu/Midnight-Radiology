@@ -40,18 +40,23 @@ for (const [id, chapter] of Object.entries(TRILOGY)) {
   const tasks = new Set(Object.values(steps).filter(step => step.tool).map(step => step.tool.task))
   for (const task of coreTasks[id]) assert(tasks.has(task), `${id}: current core lab remains available: ${task}`)
   if (id === 'ch5') {
-    const props = new Set()
     for (const [node, step] of Object.entries(steps)) {
       if (step.propIndex !== undefined) {
         assert.equal(step.image, 'item_c5_props', node)
         assert(Number.isInteger(step.propIndex) && step.propIndex >= 0 && step.propIndex < 25)
-        props.add(step.propIndex)
       }
       if (!['sys', 'me'].includes(step.speaker) && !step.closeup) {
         assert(step.sprite || step.phone, node + ': in person or remote')
       }
     }
-    assert.equal(props.size, 25)
+    for (const node of ['c5_pro_0', 'c5_pro_1', 'c5_pro_2', 'c5_s1_hall_0', 'c5_decor_4', 'c5_s2_food_0',
+      'c5_heel_2', 'c5_s5_0', 'c5_epi_after_0', 'c5_epi_after_12', 'c5_county_seed_time']) {
+      assert(!steps[node].image, node + ': everyday objects stay in the scene')
+    }
+    for (const [node, index] of Object.entries({
+      c5_s1_order_1: 6, c5_s1_safety: 8, c5_s2_contact: 12,
+      c5_s3_4: 16, c5_s3_number_2: 17, c5_s3_detector_0: 18,
+    })) assert.equal(steps[node].propIndex, index, node)
     assert.equal(steps.c5_heart_10.nuclearFigure, 'heart')
     assert.equal(steps.c5_heart_2.image, 'c5_heart_ab')
     assert.deepEqual([...new Set(Object.values(steps).map(step => step.voice).filter(Boolean))].sort(),

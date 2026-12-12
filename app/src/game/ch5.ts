@@ -72,7 +72,7 @@ ask('c5_pro_q', '纸条的最后一行写着：“早餐别总吃泡面。”你
 steps.c5_pro_food = scene('zhou', '你先拍菜单。别只拍食堂门口。', { bg: 'bg_office', next: 'c5_pro_note_0' })
 steps.c5_pro_student = scene('zhou', '那你教我，学生问起来我该怎么说？……算了，你先去市院。替我拍张菜单。', { bg: 'bg_office', next: 'c5_pro_note_0' })
 chain('c5_pro_note', [
-  ['sys', '你把便笺往胸前口袋里一揣。老周又朝柜子里看了一眼。', { bg: 'bg_office', image: 'item_zhou_note', imageLabel: '老周的交接便笺', imageKind: 'object', effect: { item: 'c5_zhou_note', flag: 'c5_zhou_departed', badge: 'c5_handover' } }],
+  ['sys', '你把便笺往胸前口袋里一揣。老周又朝柜子里看了一眼。', { bg: 'bg_office', effect: { item: 'c5_zhou_note', flag: 'c5_zhou_departed', badge: 'c5_handover' } }],
   ['zhou', '明早……是小吴接班吧？'],
   ['me', '嗯。您今晚可以把五点半那个闹钟关了。'],
   ['sys', '老周摸出手机，划了两下，又把它揣回去。'],
@@ -434,7 +434,7 @@ postcard('c5_s2_postcard', 'c5_s2_hub')
 postcard('c5_s3_postcard', 'c5_s3_after_hub')
 postcard('c5_s5_postcard', 'c5_s5_hub')
 chain('c5_seed_pot', [
-  ['sys', '你把小陶盆和底下那只碟子分开摆好，拍了张照发给老钱。他干脆打了过来。', { image: 'item_c5_seedpot_v2' }],
+  ['sys', '你把小陶盆和底下那只碟子分开摆好，拍了张照发给老钱。他干脆打了过来。'],
   ['qian', '盆挺好。底下那个孔，你拿什么堵的？', { communication: 'call', phone: portraits.qian, sprite: '' }],
   ['me', '垫了个塑料袋。怕一浇水，底下那摞交班本就遭殃了。', { communication: 'call', phone: portraits.qian, sprite: '' }],
   ['qian', '快抽了，让水淌出来。旁边那只碟子，难道是送你装醋的？', { communication: 'call', phone: portraits.qian, sprite: '' }],
@@ -787,11 +787,11 @@ function installPetShopStories(nodes: TrilogyChapter['steps'], awards: TrilogyCh
   })
   awards.c5_just_one = { icon: '🥢', name: '就借一片', desc: '帮顾老师数清楚那一筷子到底夹了几片' }
   chain('c5_beef', [
-    ['sys', '拉环刚一响，旁边就伸过来一双筷子。', { sprite: cast.gu, image: 'item_beef', imageLabel: '刚打开的酱牛肉', imageKind: 'object' }],
+    ['sys', '拉环刚一响，旁边就伸过来一双筷子。', { sprite: cast.gu }],
     ['gu', '借我一片。'],
     ['me', '借？那您打算怎么还？'],
     ['gu', '我闺女在家管这个。借她一颗糖，第二天得原样还一颗。你数好啊。'],
-    ['sys', '他小心翼翼地夹起一片。底下又跟上来四片。', { sprite: cast.gu, image: 'item_beef', imageKind: 'object' }],
+    ['sys', '他小心翼翼地夹起一片。底下又跟上来四片。', { sprite: cast.gu }],
     ['gu', '……要不你先把秤拿来。', { effect: { badge: 'c5_just_one' } }],
   ], 'c5_s2_hub', { bg: 'bg_breakroom' })
 
@@ -801,11 +801,11 @@ function installPetShopStories(nodes: TrilogyChapter['steps'], awards: TrilogyCh
   })
   awards.c5_grapes = { icon: '🍇', name: '这一袋，葡萄', desc: '和许师傅约好下回认哪只片袋' }
   chain('c5_fruit', [
-    ['sys', '许建平把两只一模一样的片袋并排放好。你撕开一张水果贴，递过去让他挑。', { sprite: cast.xu, image: 'item_c3_stickers_v2', imageLabel: '水果贴纸', imageKind: 'object' }],
+    ['sys', '许建平把两只一模一样的片袋并排放好。你撕开一张水果贴，递过去让他挑。', { sprite: cast.xu }],
     ['xu', '要那串葡萄。贴最近这袋，下回来我一眼就能找着。'],
     ['me', '我还以为您会挑最大的那个苹果。'],
     ['xu', '以前跑长途，拉过一车葡萄。卸完货，回来一路上，车里还是甜的。'],
-    ['sys', '他把葡萄贴在袋口，用大拇指把每一粒都按了一遍。', { sprite: cast.xu, image: 'item_c3_stickers_v2', imageKind: 'object', effect: { badge: 'c5_grapes' } }],
+    ['sys', '他把葡萄贴在袋口，用大拇指把每一粒都按了一遍。', { sprite: cast.xu, effect: { badge: 'c5_grapes' } }],
   ], 'c5_s4_hub', { bg: 'bg_pet_center_day_v2' })
 }
 
@@ -814,10 +814,10 @@ function petShopEcho(id: string, step: TrilogyStep, state: GameState): TrilogySt
     const text = state.flags.c5_s4_map_done
       ? '他一手扬起宁宁的手绘路线图，一手拍拍贴着葡萄的片袋。“从左边过来，可近了。这袋也没拿错。”'
       : '他举起贴着葡萄的片袋。“早上天还没亮，我老伴问我拿哪袋。我说，拿串葡萄。她还真去开冰箱了。”'
-    return { ...step, text, image: 'item_c3_stickers_v2', propIndex: undefined, imageLabel: '许师傅挑的葡萄贴' }
+    return { ...step, text }
   }
   if (id === 'c5_epi_after_0' && state.flags.c5_beef_used)
-    return { ...step, text: '哎，饭盒！顾老师给你装了五片酱牛肉，非叫我看着你点清楚。你俩谁欠谁钱啊？', image: 'item_beef', propIndex: undefined, imageLabel: '不多不少，五片' }
+    return { ...step, text: '哎，饭盒！顾老师给你装了五片酱牛肉，非叫我看着你点清楚。你俩谁欠谁钱啊？' }
 }
 
 function adapt(id: string, step: TrilogyStep, state: GameState): TrilogyStep {
@@ -856,7 +856,7 @@ function adapt(id: string, step: TrilogyStep, state: GameState): TrilogyStep {
     const bet = f.c5_seed_pot_ready ? '那小盆带回去，咱俩比比谁家先出苗。' : '哎，咱俩比比谁家先出苗？'
     return { ...step, text: reply + number + bet }
   }
-  if (id === 'c5_epi_2' && f.c5_s4_map_done) return { ...step, propIndex: 8, imageLabel: '宁宁重画的路线图', text: '他朝宁宁扬了扬那张手绘路线图。“从左边过来，可近了。”' }
+  if (id === 'c5_epi_2' && f.c5_s4_map_done) return { ...step, text: '他朝宁宁扬了扬那张手绘路线图。“从左边过来，可近了。”' }
   if (id === 'c5_epi_3' && fatherReplyAvailable) return { ...step, text: '还有二十分钟。我把我爸的那份材料带来了。你能陪我看看吗？' }
   if (id === 'c5_epi_pause' && !fatherReplyAvailable) return { ...step, text: '你朝许建平摆摆手，回去找顾老师和宁宁道别。', choices: undefined, next: 'c5_epi_after_0' }
   if (id === 'c5_epi_5' && f.mystery_told) return { ...step, text: '你说的那张没名字的片子，我琢磨了好久。这张不用猜了。……底下还有封信。' }
@@ -865,7 +865,7 @@ function adapt(id: string, step: TrilogyStep, state: GameState): TrilogyStep {
   if (id === 'c5_epi_after_11' && state.dlc?.ch5?.chapter?.visited.includes('c5_pro_student')) return { ...step, text: '学生搬椅子呢。听你的，今天没说“自己想”。我让他坐过来试试。哎，你也带人了吧？' }
   if (id === 'c5_epi_after_13' && f.c5_teach_angles) return { ...step, next: 'c5_epi_teach_talk' }
   if (id === 'c5_epi_after_13' && f.c5_teach_counts) return { ...step, next: 'c5_epi_teach_try' }
-  if (id === 'c5_county_sow' && f.c5_seed_pot_ready && f.c5_qian_gift) return { ...step, text: '天还没亮，你把带回来的陶土盆摆上休息室窗台，垫好托盘，播下老钱留给科里的那包籽。他说得对，这回水没顺着窗台往下淌。', image: 'item_c5_seedpot_v2' }
+  if (id === 'c5_county_sow' && f.c5_seed_pot_ready && f.c5_qian_gift) return { ...step, text: '天还没亮，你把带回来的陶土盆摆上休息室窗台，垫好托盘，播下老钱留给科里的那包籽。他说得对，这回水没顺着窗台往下淌。' }
   if (id === 'c5_county_sow' && !f.c5_qian_gift) return { ...step, text: '宁宁托回县的同事带来老钱留在护士站的一小包菜种。趁着天还没亮，你找只旧饭盒扎了孔，把籽播在窗台上。' }
   if (id === 'c5_done' && !f.c5_seed_sown) return { ...step, bg: 'bg_ctcontrol_ready', image: '', closeup: false, text: '打卡机响了一声。你把旁边的椅子拉开，让新人坐下。' }
   if (['c5_county_sprout', 'c5_county_look_again', 'c5_done'].includes(id) && f.c5_seed_pot_ready && f.c5_qian_gift) return { ...step, image: 'cg_c5_seed_sprout_pot' }
@@ -875,7 +875,7 @@ function adapt(id: string, step: TrilogyStep, state: GameState): TrilogyStep {
 
 installPetShopStories(steps, badges, portraits)
 
-// 一张 5×5 的透明道具图，按行从零计数。只给拿起、指认物件的镜头配图。
+// 5×5 图集按行从零计数。只在辨认器材、看图或处理单据时出图，生活用品留在场景里。
 function showProp(propIndex: number, imageLabel: string, ...ids: string[]) {
   for (const id of ids) {
     const step = steps['c5_' + id]
@@ -883,31 +883,12 @@ function showProp(propIndex: number, imageLabel: string, ...ids: string[]) {
     Object.assign(step, { image: 'item_c5_props', imageKind: 'object', propIndex, imageLabel })
   }
 }
-showProp(0, '最后一盘饺子', 'pro_0', 'pro_receiving_8')
-showProp(1, '充电器', 'pro_1', 's1_hall_0')
-showProp(2, '老周交回的钥匙', 'pro_10')
-showProp(3, '值班表', 'training_depart_2', 'pro_8', 's5_dusk_0')
-showProp(4, '休息室的微波炉', 'decor_4', 'decor_5', 's1_ning_1')
-showProp(5, '蓝盖饭盒', 'arrival_0', 's1_ning_2', 's2_food_0', 'epi_after_0')
-showProp(6, '¹⁸F-FDG 与屏蔽罐', 's1_order_1', 's1_order_2', 's1_order_q', 's1_physics_4')
-showProp(7, '护士站的记录夹', 's1_5', 's1_schedule', 's2_leak_0', 's2_leak_3', 's5_contacts_0', 'heart_0')
-showProp(8, '核医学中心路线图', 'arrival_2', 's1_safety', 's4_map_0', 's4_map_1', 's4_map_2', 's5_review_3', 'epi_after_5')
-showProp(9, '往返县城的车票', 's2_index_2', 's4_clinical_3', 's4_wait_2')
-showProp(10, '复诊提醒', 's4_record_guard', 'epi_2')
-showProp(11, '宁宁的定时器', 's5_buzzer_2')
-showProp(12, '蓝边的单子', 's2_2', 's2_contact', 's2_result_2', 's4_father_1')
-showProp(13, '顾老师的擦屏布', 's3_late_0')
-showProp(14, '陈伯惦记的早饭', 's1_end', 's5_review_1')
-showProp(15, '电梯口的蓝椅子', 'arrival_1', 's1_3', 'recon_7', 's5_0')
-showProp(16, '质控模体', 's3_4', 'heart_12', 'epi_after_13')
-showProp(17, '核素发生器', 's3_number_0', 's3_number_2', 'heart_8')
-showProp(18, '平行孔准直器', 's3_detector_0', 'heel_9')
-showProp(19, '方姨的布鞋', 'heel_2')
-showProp(20, '老人随身的小本子', 'pro_receiving_5')
-showProp(21, '老周的茶杯', 'pro_2')
-showProp(22, '窗台上的水壶', 'county_seed_time')
-showProp(23, '陈伯的保温壶', 'noodle_2')
-showProp(24, '你拉过来的那把椅子', 'epi_after_12')
+showProp(6, '¹⁸F-FDG 与屏蔽罐', 's1_order_1', 's1_order_2')
+showProp(8, '核医学中心路线图', 's1_safety', 's4_map_0', 's4_map_1')
+showProp(12, '老钱的联系单', 's2_contact')
+showProp(16, '质控模体', 's3_4')
+showProp(17, '核素发生器', 's3_number_2', 'heart_8')
+showProp(18, '平行孔准直器', 's3_detector_0')
 
 
 export const CH5: TrilogyChapter = {
