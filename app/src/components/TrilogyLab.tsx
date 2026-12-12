@@ -49,7 +49,7 @@ export function TrilogyLab({ state, chapter, tool, update }: { state: GameState;
   const probe = ultrasoundParameters({ position: saved.value, gain: 50, depth: 55, probe: saved.choice }).probe
   return <div data-trilogy-lab={tool.task} data-trilogy-kind={tool.kind} className="trilogy-lab" onClick={e => e.stopPropagation()}>
     <header><span className="text-teal-200 text-xs">{tool.kind === 'ultrasound' ? '探头与显示' : tool.kind === 'mri' ? '工作站 · 序列对照' : '核医学工作站'}</span><h2>{tool.title}</h2>
-      {nuclear && pet ? <pet.PetGuide tool={tool} saved={p.tools[node]} /> : <p>{tool.prompt}</p>}
+      {nuclear && pet ? <pet.PetGuide tool={tool} saved={saved} /> : <p>{tool.prompt}</p>}
     </header>
     {nuclear && pet ? <pet.TrilogyNuclearLab {...courseProps} tool={tool} actions={p.tools[node]?.actions} /> : ultrasound ? <TrilogyUltrasoundLab {...courseProps} image={image} /> : magnetic ? <TrilogyMriLab {...courseProps} /> : <div className="trilogy-lab-work">
       <div className="trilogy-lab-image">
@@ -77,7 +77,11 @@ export function TrilogyLab({ state, chapter, tool, update }: { state: GameState;
         {!ch3 && <details><summary>请同事带我看看</summary><p>{tool.help}</p><button onClick={() => finish(true, performance.now())}>一起看过了，回到故事</button></details>}
       </aside>
     </div>}
-    {(course || ch3) && <details className="trilogy-course-help"><summary>{ch3 ? '请梅姐讲讲' : nuclear ? '问问顾老师' : '请同事带我看看'}</summary><p>{tool.help}</p>{!nuclear && <button onClick={() => finish(true, performance.now())}>{assistedCopy}</button>}</details>}
-    <footer><button data-trilogy-tool-done className="trilogy-primary" disabled={!toolReady(tool, saved)} onClick={() => finish(false, performance.now())}>{doneCopy}</button></footer>
+    {!nuclear && (course || ch3) && <details className="trilogy-course-help"><summary>{ch3 ? '请梅姐讲讲' : '请同事带我看看'}</summary><p>{tool.help}</p><button onClick={() => finish(true, performance.now())}>{assistedCopy}</button></details>}
+    <footer>
+      {nuclear && pet && <pet.PetDemo tool={tool} onChange={set} />}
+      <button data-trilogy-tool-done className="trilogy-primary" disabled={!toolReady(tool, saved)}
+        onClick={() => finish(nuclear && !!p.tools[node]?.actions?.includes('demo'), performance.now())}>{doneCopy}</button>
+    </footer>
   </div>
 }

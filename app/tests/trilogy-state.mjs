@@ -159,13 +159,27 @@ function walk(chapter, all) {
       const displayedDefaults = trilogyToolDefaults(step.tool)
       const pet = step.tool.kind === 'pet'
       if (pet) {
-        equalState(untouched, s, 'PET needs every comparison before completion')
+        equalState(untouched, s, 'PET needs an actual observation before completion')
         const helped = completeTrilogyTool(clone(s), chapter, id, true)
         equalState(helped, s, 'Opening help cannot bypass a PET comparison')
         const actions = petActions[step.tool.task]
-        for (const missing of actions) {
-          const partial = updateTrilogyTool(s, chapter.id, id, { ...displayedDefaults, observed: true, actions: actions.filter(a => a !== missing) })
-          for (const assisted of [false, true]) equalState(completeTrilogyTool(clone(partial), chapter, id, assisted), partial, `${id} still needs ${missing}`)
+        const [insufficient, ...examples] = {
+          decay: [[], ['half'], ['quarter'], ['elapsed']],
+          coincidence: [['pair', 'reject'], ['pair', 'true'], ['pair', 'scatter'], ['pair', 'random']],
+          fusion: [['overlay', 'ct'], ['shift'], ['ct', 'pet']],
+          collimator: [['pulse'], ['length']],
+          spect: [['four'], ['sixteen'], ['sixtyFour']],
+          counting: [['single', 'pin'], ['batch'], ['several'], ['full']],
+        }[step.tool.task]
+        for (const recorded of [['demo'], insufficient]) {
+          const partial = updateTrilogyTool(s, chapter.id, id, { ...displayedDefaults, observed: true, actions: recorded })
+          for (const assisted of [false, true]) equalState(completeTrilogyTool(clone(partial), chapter, id, assisted), partial, `${id}: no comparison yet`)
+        }
+        for (const recorded of examples) {
+          const observed = updateTrilogyTool(s, chapter.id, id, { ...displayedDefaults, actions: recorded })
+          const finished = completeTrilogyTool(clone(observed), chapter, id)
+          assert.equal(trilogyProgress(finished, chapter.id).stepId, step.tool.next, `${id}: ${recorded} is enough`)
+          equalState(completeTrilogyTool(clone(finished), chapter, id), finished, 'Short route pays once')
         }
         for (const action of actions) {
           // Each control sends only the new observation. Repeated inputs and reloads preserve the rest.

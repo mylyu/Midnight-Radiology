@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import type { TrilogyStep, TrilogyTool } from '../game/trilogy-types'
-import { petActions, type PetAction } from '../game/trilogy-tool-defaults'
+import { toolReady, type petActions, type PetAction } from '../game/trilogy-tool-defaults'
 import { imageAsset } from '../lib/image-assets'
 import {
   accumulatedCounts, collimatedProfile, countingControlValue, countingSegment,
@@ -18,40 +18,56 @@ const sum = (rows: Float64Array) => rows.reduce((total, value) => total + value,
 const displayViews = [{ value: 0, views: 1 }, { value: 25, views: 4, action: 'four' },
   { value: 50, views: 16, action: 'sixteen' }, { value: 100, views: 64, action: 'sixtyFour' }] as const
 
-/** Show the next missing action, including after reloading or exploring out of order. */
-export function PetGuide({ tool, saved }: { tool: TrilogyTool; saved?: Values & { actions?: string[] } }) {
-  const required = petActions[tool.task as keyof typeof petActions]
-  const left = required.filter(key => !saved?.actions?.includes(key))
-  const current = saved?.choice
-  const full = tool.task === 'counting' && saved && countingSegment(saved.value) === COUNT_SEGMENTS
-  const next = tool.task === 'counting' && saved && left.length && !saved.secondary && !full
-    ? saved.value > 0 ? 'pin' : 'single'
-    : left[0]
-  const results = {
-    decay: '过了两个半衰期，还剩几成？', coincidence: '时间窗放宽后，哪一对也混进来了？',
-    fusion: '对齐前后，亮点还在同一侧吗？', collimator: '分得更清了，接到的光子呢？',
-    spect: '换了角度，刚才那一团分开了吗？', counting: '青框里的亮点还在吗？',
+/** The prompt, pointer and footer read the same persisted observations. */
+type Saved = Values & { actions?: string[] }
+function nextTarget(tool: TrilogyTool, saved: Saved) {
+  if (toolReady(tool, saved)) return 'done'
+  switch (tool.task) {
+    case 'decay': return 'half'
+    case 'coincidence': return saved.secondary === 3 && saved.value < 100 ? 'gate' : saved.secondary === 1 ? 'B' : 'A'
+    case 'fusion': return 'shift'
+    case 'collimator': return 'length'
+    case 'spect': return 'sixteen'
+    default: return countingSegment(saved.value) === COUNT_SEGMENTS ? 'reset' : 'batch'
   }
-  const hints: Record<PetAction, string> = {
-    half: '点「110 分钟」，看剩余活度。',
-    quarter: saved?.value === 220 ? '把滑块往回拖，再拨到 220 分钟。' : '把时间滑块拖到 220 分钟。',
-    pair: saved?.secondary === 1 ? '再点环上的 B。' : saved?.secondary === 2 ? '再点环上的 A。' : '点亮环上的 A 和 B。',
-    true: current === '真符合' ? '拉宽时间窗，接住这一对。' : '点「真符合」，找一找那条虚线。',
-    scatter: current === '散射符合' ? '拉宽时间窗，看散射这对能否进窗。' : '点「散射符合」，看看光子走了哪条路。',
-    random: current === '随机符合' ? '拉宽时间窗，让这两次闪光也配上。' : '点「随机符合」，看光子从哪儿来。',
-    reject: current === '随机符合' ? '收窄时间窗，把随机这对挡在窗外。' : '切到「随机符合」，再收窄时间窗。',
-    ct: '点 CT，看肺底和肝顶的轮廓。', pet: '点 PET，找找轮廓旁的亮点。',
-    overlay: '点「融合」，对照亮点和轮廓。', shift: '左右拖动摄取层，让亮点挪开一点。',
-    restore: '点「恢复原位」，再看看它落在哪儿。',
-    length: '拖动滑块，把孔拉长到 20 mm 左右。', pulse: '点下方按钮，追踪光子怎样变成电脉冲。',
-    four: '选 4 个方向，看看侧面的投影。', sixteen: '选 16 个方向，盯住断层里的亮点。', sixtyFour: '选 64 个方向，看看条纹怎么变。',
-    single: full ? '回看第一段，再点「再收一段计数」。' : '点「再收一段计数」，盯住青框。',
-    pin: full ? '回看第一段，再收一段后固定。' : !saved?.value ? '先收一段，才能固定对照。' : '点「固定这段作对照」，留住左图。',
-    batch: full ? '回看第一段，试试连收。' : '点「连收」，比较青框里的亮点。',
-    full: '点「连收」，看看青框里的变化。',
-  }
-  return <p aria-live="polite" data-pet-next={next ?? 'done'}><strong className="text-teal-200">{required.length - left.length}/{required.length}</strong>
-    {' '}{!saved ? tool.prompt : next ? hints[next] : results[tool.task as keyof typeof results]}</p>
+}
+
+const tips = {
+  half: '点「110 分钟」，或把时间滑块往右拖到一半。',
+  A: '点探测环左边的 A，记录这端的闪光。',
+  B: '点探测环右边的 B，试着连成一条线。',
+  gate: '把时间窗往右拖宽，直到出现虚线。',
+  shift: '左右拖动图像或滑块，让亮点挪开一点。',
+  length: '往右拖到约 20 mm，看曲线分出两个峰。',
+  sixteen: '点「16 个方向」，看看断层里出现了几个点。',
+  batch: '点「连收到第 20 段」，比较青框里的亮点。',
+  reset: '点「回看第一段」，从第一幅图重新比较。',
+}
+export function PetGuide({ tool, saved }: { tool: TrilogyTool; saved: Saved }) {
+  const next = nextTarget(tool, saved)
+  return <p aria-live="polite" data-pet-next={next}>{next === 'done'
+    ? <><strong className="text-teal-200">✓ 可以继续了 </strong>{saved.actions?.includes('demo') ? tool.help : '也可以再试试其他设置。'}</>
+    : tips[next]}</p>
+}
+
+// Use the same rendered controls, numerical results and completion rules as free play.
+const examples: Record<keyof typeof petActions, Values & { actions: PetAction[] }> = {
+  decay: { value: 110, secondary: 0, choice: '', actions: ['half'] },
+  coincidence: { value: 25, secondary: 3, choice: '真符合', actions: ['pair', 'true'] },
+  fusion: { value: 100, secondary: 50, choice: '融合', actions: ['shift'] },
+  collimator: { value: 40, secondary: 1, choice: '', actions: ['length', 'pulse'] },
+  spect: { value: 50, secondary: 0, choice: '', actions: ['sixteen'] },
+  counting: { value: 100, secondary: 0, choice: '', actions: ['batch', 'full'] },
+}
+export function PetDemo({ tool, onChange }: Pick<Props, 'tool' | 'onChange'>) {
+  const example = examples[tool.task as keyof typeof examples]
+  return <button type="button" className="pet-demo" onClick={() => onChange({ ...example, actions: [...example.actions, 'demo'] })}>
+    请顾老师演示
+  </button>
+}
+
+function Arrow({ drag = false }: { drag?: boolean }) {
+  return <span aria-hidden="true" className="pet-pointer">{drag ? '↔' : '➜'}</span>
 }
 
 function Heatmap({ values, width = size, height = size, maximum = .84, label, trackSpot }: {
@@ -123,7 +139,8 @@ export function StoryFigure({ figure }: { figure: NonNullable<TrilogyStep['nucle
   </div>
 }
 
-function Decay({ value, onChange }: PanelProps) {
+type Guided = PanelProps & { target: ReturnType<typeof nextTarget> }
+function Decay({ value, onChange, target }: Guided) {
   const remaining = fluorine18Remaining(value)
   const trace = Array.from({ length: value + 1 }, (_, t) =>
     `${t === 0 ? 'M' : 'L'}${52 + t * 1.3} ${201 - 101 * fluorine18Remaining(t)}`).join(' ')
@@ -143,8 +160,11 @@ function Decay({ value, onChange }: PanelProps) {
     </div>
     <div className="trilogy-lab-controls">
       <label>校准后 · {value} 分钟<input aria-label="等待时间" type="range" min="0" max="220" value={value}
-        onChange={e => onChange({ value: +e.target.value, actions: +e.target.value === 220 ? ['quarter'] : [] })} /></label>
-      <button type="button" aria-pressed={value === 110} onClick={() => onChange({ value: 110, actions: ['half'] })}>110 分钟</button>
+        onChange={e => {
+          const t = +e.target.value
+          onChange({ value: t, actions: t === 220 ? ['quarter'] : t === 110 ? ['half'] : t >= 55 ? ['elapsed'] : [] })
+        }} /></label>
+      <button type="button" aria-pressed={value === 110} onClick={() => onChange({ value: 110, actions: ['half'] })}>{target === 'half' && <Arrow />}110 分钟</button>
     </div>
   </>
 }
@@ -155,7 +175,7 @@ const paths = [
   { left: 'M54 140L158 101', right: 'M158 101L214 80L306 140', points: [[158, 101], [214, 80]] },
   { left: 'M54 140L126 99', right: 'M224 179L306 140', points: [[126, 99], [224, 179]] },
 ]
-function Coincidence({ value, secondary, choice, onChange }: PanelProps) {
+function Coincidence({ value, secondary, choice, onChange, target }: Guided) {
   const index = Math.max(0, PET_MODEL_EVENTS.findIndex(event => event.name === choice))
   const event = PET_MODEL_EVENTS[index], path = paths[index]
   const width = 2 + value / 10
@@ -195,7 +215,9 @@ function Coincidence({ value, secondary, choice, onChange }: PanelProps) {
           onClick={() => capture(bit)} onKeyDown={event => {
             if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); capture(bit) }
           }}>
-          <circle cx={x} cy="140" r="33" fill="transparent" />
+          <circle cx={x} cy="140" r="37" fill="transparent" />
+          {target === letter && <path data-pet-pointer="" aria-hidden="true" fill="#fbbf24"
+            d={`M${x-5} 69h10v19h9l-14 18-14-18h9Z`} />}
           <circle cx={x} cy="140" r="25" fill={selected & bit ? '#155e75' : '#0f172a'} stroke={selected & bit ? '#67e8f9' : '#5eead4'} strokeWidth="2" />
           <text x={x} y="146" textAnchor="middle">{letter}</text>
         </g>)}
@@ -214,7 +236,7 @@ function Coincidence({ value, secondary, choice, onChange }: PanelProps) {
     <div className="trilogy-lab-controls">
       <div className="trilogy-course-buttons">{PET_MODEL_EVENTS.map(({ name }) => <button type="button" key={name}
         onClick={() => compare({ choice: name })} aria-pressed={event.name === name}>{name}</button>)}</div>
-      <label>时间窗 · {width.toFixed(1)} ns<input aria-label="符合时间窗" type="range" min="0" max="100" value={value} onChange={e => compare({ value: +e.target.value })} /></label>
+      <label><span>{target === 'gate' && <Arrow drag />}时间窗 · {width.toFixed(1)} ns</span><input aria-label="符合时间窗" type="range" min="0" max="100" value={value} onChange={e => compare({ value: +e.target.value })} /></label>
       <p aria-live="polite" data-pet-pair-status={paired ? fits ? 'accepted' : 'rejected' : 'waiting'}>
         {status}
       </p>
@@ -222,7 +244,7 @@ function Coincidence({ value, secondary, choice, onChange }: PanelProps) {
   </>
 }
 
-function Collimation({ value, secondary, onChange }: PanelProps) {
+function Collimation({ value, secondary, onChange, target }: Guided) {
   const length = value * .55
   const profile = useMemo(() => collimatedProfile(object, length), [length])
   const unfiltered = useMemo(() => collimatedProfile(object, 0), [])
@@ -264,7 +286,7 @@ function Collimation({ value, secondary, onChange }: PanelProps) {
       </svg>
     </div>
     <div className="trilogy-lab-controls">
-      <label>{length === 0 ? '取下准直器' : `孔长 · ${Math.round(length)} mm`}<input aria-label="准直孔长度" type="range" min="0" max="100"
+      <label><span>{target === 'length' && <Arrow drag />}孔长 · {Math.round(length)} mm</span><input aria-label="准直孔长度" type="range" min="0" max="100"
         value={value} onChange={e => onChange({ value: +e.target.value, actions: +e.target.value >= 35 ? ['length'] : [] })} /></label>
       <p aria-live="polite">相对接收计数 {percentage}% · {value === 0 ? '斜着来的光子也能通过。' : value < 35 ? '再拉长些，看曲线中间。' : '峰分开了，接到的光子却少了。'}</p>
       <button type="button" onClick={() => onChange({ secondary: secondary === 1 ? 0 : 1, actions: secondary === 1 ? [] : ['pulse'] })} aria-pressed={secondary === 1}>看光子怎样变成电脉冲</button>
@@ -273,7 +295,7 @@ function Collimation({ value, secondary, onChange }: PanelProps) {
   </>
 }
 
-function Spect({ value, onChange }: PanelProps) {
+function Spect({ value, onChange, target }: Guided) {
   const view = value < 13 ? 1 : value < 38 ? 4 : value < 75 ? 16 : 64
   const projections = useMemo(() => emissionProjections(object, view), [view])
   const reconstruction = useMemo(() => emissionFbp(projections, view), [projections, view])
@@ -305,23 +327,23 @@ function Spect({ value, onChange }: PanelProps) {
     </div>
     <div className="trilogy-lab-controls">
       <div className="trilogy-course-buttons">{displayViews.map(option => <button type="button" key={option.views} aria-pressed={option.views === view}
-        onClick={() => onChange({ value: option.value, actions: 'action' in option ? [option.action] : [] })}>{option.views} 个方向</button>)}</div>
+        onClick={() => onChange({ value: option.value, actions: 'action' in option ? [option.action] : [] })}>{target === 'sixteen' && option.views === 16 && <Arrow />}{option.views} 个方向</button>)}</div>
       <p aria-live="polite">{view === 1 ? '正面看只亮了一处，转过去呢？' : view === 4 ? '侧面能看到两处亮光，断层还带着好几道条纹。'
         : view === 16 ? '两个亮点分开了。留意它们周围的条纹。' : '亮点还在原地，周围的条纹淡了。'}</p>
     </div>
   </>
 }
 
-function Counting({ value, secondary, actions, onChange }: PanelProps) {
+function Counting({ value, secondary, onChange, target }: Guided) {
   const segment = countingSegment(value)
   const count = useMemo(() => accumulatedCounts(segment), [segment])
   const pinned = Math.max(1, Math.min(segment, secondary || 1))
   const reference = useMemo(() => accumulatedCounts(pinned), [pinned])
-  const needsPin = segment > 1 && pinned === 1
   const advance = (batch: boolean) => {
     const target = batch ? COUNT_SEGMENTS : segment + 1
     const actions: PetAction[] = [batch ? 'batch' : 'single']
     if (target >= COUNT_SEGMENTS) actions.push('full')
+    else if (target >= 4) actions.push('several')
     onChange({ value: countingControlValue(target), actions })
   }
   return <>
@@ -331,13 +353,13 @@ function Counting({ value, secondary, actions, onChange }: PanelProps) {
     </div></div>
     <div className="trilogy-lab-controls">
       <div className="pet-count-actions">
-        <button type="button" disabled={segment >= COUNT_SEGMENTS || needsPin} onClick={() => advance(false)}>再收一段计数</button>
-        <button type="button" disabled={segment >= COUNT_SEGMENTS || needsPin || !actions?.includes('single')} onClick={() => advance(true)}>{segment >= COUNT_SEGMENTS ? '已收满' : `连收到第 ${COUNT_SEGMENTS} 段`}</button>
+        <button type="button" disabled={segment >= COUNT_SEGMENTS} onClick={() => advance(false)}>再收一段计数</button>
+        <button type="button" disabled={segment >= COUNT_SEGMENTS} onClick={() => advance(true)}>{target === 'batch' && <Arrow />}{segment >= COUNT_SEGMENTS ? '已收满' : `连收到第 ${COUNT_SEGMENTS} 段`}</button>
       </div>
       <progress aria-label="累计计数进度" max={COUNT_SEGMENTS} value={segment} />
       <p aria-live="polite">第 {segment} / {COUNT_SEGMENTS} 段 · {sum(count.counts).toLocaleString('zh-CN')} 个事件</p>
       <div className="pet-count-actions">
-        <button type="button" onClick={() => onChange({ value: 0, secondary: 0 })}>回看第一段</button>
+        <button type="button" onClick={() => onChange({ value: 0, secondary: 0 })}>{target === 'reset' && <Arrow />}回看第一段</button>
         <button type="button" disabled={segment === pinned || segment === COUNT_SEGMENTS} onClick={() => onChange({ secondary: segment, actions: ['pin'] })}>固定这段作对照</button>
       </div>
     </div>
@@ -347,7 +369,7 @@ function Counting({ value, secondary, actions, onChange }: PanelProps) {
 const modalities = ['CT', 'PET', '融合'] as const
 const fusionSpanPercent = 12
 
-function Fusion({ tool, value, secondary, choice, actions, onChange }: Props) {
+function Fusion({ tool, value, secondary, choice, actions, onChange, target }: Props & Guided) {
   const mode = choice === 'CT' || choice === 'PET' ? choice : '融合'
   // These are aligned display illustrations from the same slice. Offset only
   // the PET display layer so the workbench never changes underlying scan data.
@@ -388,7 +410,7 @@ function Fusion({ tool, value, secondary, choice, actions, onChange }: Props) {
       <div className="trilogy-course-buttons">{modalities.map(modality => <button key={modality} type="button" aria-pressed={mode === modality}
         onClick={() => onChange({ choice: modality, actions: [modality === 'CT' ? 'ct' : modality === 'PET' ? 'pet' : 'overlay'] })}>{modality}</button>)}</div>
       <div className="pet-fusion-adjust">
-        <label>左右拖动摄取层<input aria-label="移动摄取叠层" type="range" min="0" max="100" value={value}
+        <label><span>{target === 'shift' && <Arrow drag />}左右拖动摄取层</span><input aria-label="移动摄取叠层" type="range" min="0" max="100" value={value}
           onChange={e => moveLayer(+e.target.value)} /></label>
         <button type="button" onClick={() => onChange({ value: 50, secondary: 50, choice: '融合', actions: actions?.includes('shift') ? ['restore'] : [] })}>恢复原位</button>
       </div>
@@ -397,8 +419,9 @@ function Fusion({ tool, value, secondary, choice, actions, onChange }: Props) {
   </>
 }
 
-export function TrilogyNuclearLab(props: Props) {
-  const { tool } = props
+export function TrilogyNuclearLab(input: Props) {
+  const { tool } = input
+  const props: Props & Guided = { ...input, target: nextTarget(tool, input) }
   return <div className="trilogy-course-work pet-workbench" data-pet-tool={tool.task}>
     {tool.task === 'decay' ? <Decay {...props} />
       : tool.task === 'coincidence' ? <Coincidence {...props} />

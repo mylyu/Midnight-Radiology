@@ -2,6 +2,21 @@
 .pet-workbench .trilogy-lab-controls p { line-height:1.4;color:#cbd5e1;font-size:.85rem }
 .pet-workbench .trilogy-lab-controls { min-width:0;justify-content:safe center }
 .pet-workbench .trilogy-lab-controls button { touch-action:manipulation }
+.trilogy-lab[data-trilogy-kind=pet] footer { gap:.5rem }
+.trilogy-lab[data-trilogy-kind=pet] footer button { width:auto;min-width:0;padding-inline:.65rem;touch-action:manipulation }
+.pet-demo { min-height:42px;border-radius:.65rem;border:1px solid #5eead4;color:#99f6e4;background:#134e4a55 }
+.pet-pointer { display:inline-block;color:#fbbf24;font-size:1.2em;line-height:1;font-weight:bold;margin-right:.2em;pointer-events:none }
+.pet-workbench .trilogy-lab-controls :is(button,label):has(.pet-pointer) { color:#fde68a }
+.pet-workbench .trilogy-lab-controls button:has(.pet-pointer) { border-color:#fbbf24;background:#422e16 }
+.pet-workbench .trilogy-course-buttons>button:has(.pet-pointer) { flex:1.45 }
+.pet-workbench .trilogy-lab-controls label .pet-pointer { font-size:1.45em }
+.pet-workbench .trilogy-lab-controls label:has(.pet-pointer) input { accent-color:#fbbf24 }
+.pet-workbench .trilogy-lab-controls label>span { line-height:1.35 }
+.pet-workbench .trilogy-lab-controls label input { touch-action:pan-y }
+@media (max-width:600px), (max-height:500px) {
+  .trilogy-lab[data-trilogy-kind=pet] footer button { font-size:.82rem;padding:.4rem .45rem }
+  .trilogy-lab[data-trilogy-kind=pet] footer .trilogy-primary { flex:1 }
+}
 .pet-workbench .trilogy-lab-controls button:disabled { opacity:.45;cursor:default }
 .pet-workbench .trilogy-course-buttons { flex-wrap:nowrap }
 .pet-workbench .trilogy-course-buttons>button { min-width:0;padding-inline:.25rem }
